@@ -1,0 +1,62 @@
+name: Playwright E2E Smoke
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "public/*.svg"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "public/*.svg"
+  workflow_dispatch:
+
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-smoke:
+    name: Playwright E2E (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:5432/linkforge_ci"
+      BETTER_AUTH_SECRET: "ci-test-better-auth-secret-1234567890"
+      BETTER_AUTH_URL: "http://127.0.0.1:3000"
+      NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000"
+      DATABASE_PROVIDER: "postgres"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production app
+        run: pnpm build
+
+      - name: Install Playwright & Chromium (isolated)
+        run: |
+          mkdir -p /tmp/pw
+          npm --prefix /tmp/pw install --no-save playwright@latest
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run Playwright smoke tests
+        run: NODE_PATH=/tmp/pw/node_modules node tests/e2e/smoke.spec.mjs

@@ -73,15 +73,21 @@ function CategoryIcon({ category, className }: { category: FileCategory; classNa
 }
 
 function Preview({ file }: { file: MediaFileUI }) {
+  const [imgError, setImgError] = useState(false);
   const category = fileCategory(file.mimeType);
-  if (category === "image") {
+  if (category === "image" && !imgError) {
     return (
-       
-      <img src={file.url} alt={file.fileName} loading="lazy" className="h-full w-full object-cover" />
+      <img
+        src={file.url}
+        alt={file.fileName}
+        loading="lazy"
+        onError={() => setImgError(true)}
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+      />
     );
   }
   if (category === "video") {
-    return <video src={file.url} preload="none" controls className="h-full w-full bg-black object-contain" />;
+    return <video src={file.url} preload="metadata" controls className="h-full w-full bg-black object-contain" />;
   }
   if (category === "audio") {
     return (
@@ -92,11 +98,12 @@ function Preview({ file }: { file: MediaFileUI }) {
     );
   }
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-zinc-500">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-zinc-400">
       <CategoryIcon category={category} />
       <span className="text-[11px] font-semibold uppercase tracking-wider">
         {CATEGORY_META[category].label}
       </span>
+      <span className="text-[10px] text-zinc-500">Click to preview</span>
     </div>
   );
 }
@@ -115,6 +122,7 @@ export function MediaManager({
   const [editingFile, setEditingFile] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [renaming, setRenaming] = useState(false);
+  const [previewFile, setPreviewFile] = useState<MediaFileUI | null>(null);
 
   function startRename(file: MediaFileUI) {
     setEditingFile(file.id);
@@ -346,7 +354,11 @@ export function MediaManager({
                 key={file.id}
                 className="glass group overflow-hidden rounded-2xl transition-colors hover:border-violet-400/25"
               >
-                <div className="relative h-40 overflow-hidden bg-black/30">
+                <div
+                  className="relative h-40 cursor-pointer overflow-hidden bg-black/30"
+                  onClick={() => setPreviewFile(file)}
+                  title="Click to preview"
+                >
                   <Preview file={file} />
                   <span
                     className={`absolute left-2.5 top-2.5 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${meta.className}`}
@@ -447,6 +459,89 @@ export function MediaManager({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* All-Types Interactive Preview Modal */}
+      {previewFile && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => setPreviewFile(null)}
+        >
+          <div
+            className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-950 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white">{previewFile.fileName}</p>
+                <p className="text-xs text-zinc-400">
+                  {previewFile.mimeType} · {formatBytes(previewFile.sizeBytes)}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a href={`/api/files/${previewFile.id}/download`} target="_blank" rel="noreferrer">
+                  <Button variant="outline" size="sm">
+                    <Download className="h-3.5 w-3.5" /> Download
+                  </Button>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFile(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-zinc-300 hover:bg-white/20 hover:text-white"
+                  aria-label="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex min-h-[360px] flex-1 items-center justify-center overflow-auto bg-black/40 p-4">
+              {fileCategory(previewFile.mimeType) === "image" && (
+                <img
+                  src={previewFile.url}
+                  alt={previewFile.fileName}
+                  className="max-h-[72vh] w-auto rounded-xl object-contain"
+                />
+              )}
+              {fileCategory(previewFile.mimeType) === "video" && (
+                <video src={previewFile.url} controls autoPlay className="max-h-[72vh] w-full rounded-xl bg-black" />
+              )}
+              {fileCategory(previewFile.mimeType) === "audio" && (
+                <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-white/10 bg-zinc-900 p-8">
+                  <FileAudio className="h-14 w-14 text-emerald-400" />
+                  <p className="text-center text-sm font-medium text-white">{previewFile.fileName}</p>
+                  <audio src={previewFile.url} controls autoPlay className="w-full" />
+                </div>
+              )}
+              {(fileCategory(previewFile.mimeType) === "pdf" ||
+                previewFile.mimeType.startsWith("text/") ||
+                previewFile.mimeType.includes("json")) && (
+                <iframe
+                  src={previewFile.url}
+                  title={previewFile.fileName}
+                  className="h-[72vh] w-full rounded-xl border border-white/10 bg-white"
+                />
+              )}
+              {(fileCategory(previewFile.mimeType) === "archive" ||
+                fileCategory(previewFile.mimeType) === "doc" ||
+                fileCategory(previewFile.mimeType) === "other") &&
+                !previewFile.mimeType.startsWith("text/") &&
+                !previewFile.mimeType.includes("json") && (
+                  <div className="flex flex-col items-center gap-4 p-10 text-center">
+                    <CategoryIcon category={fileCategory(previewFile.mimeType)} className="h-14 w-14 text-violet-300" />
+                    <p className="text-sm font-semibold text-white">{previewFile.fileName}</p>
+                    <p className="text-xs text-zinc-400">
+                      Preview isn&apos;t supported inline for this binary format. Download to inspect safely.
+                    </p>
+                    <a href={`/api/files/${previewFile.id}/download`} target="_blank" rel="noreferrer">
+                      <Button>
+                        <Download className="h-4 w-4" /> Download File
+                      </Button>
+                    </a>
+                  </div>
+                )}
+            </div>
+          </div>
         </div>
       )}
     </div>

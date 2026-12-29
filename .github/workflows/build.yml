@@ -1,0 +1,104 @@
+name: Build & Release Artifacts
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-web:
+    name: Build Standalone Web Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:5432/linkforge_ci"
+      BETTER_AUTH_SECRET: "ci-test-better-auth-secret-1234567890"
+      BETTER_AUTH_URL: "http://localhost:3000"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      DATABASE_PROVIDER: "postgres"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production app
+        run: pnpm build
+
+      - name: Package artifacts, checksums & size report
+        run: |
+          mkdir -p release-dist
+          TAG_NAME="${GITHUB_REF_NAME:-dev}"
+          BUNDLE="release-dist/linkforge-${TAG_NAME}-standalone.tar.gz"
+          tar -czf "${BUNDLE}" .next/standalone .next/static public
+
+          cd release-dist
+          sha256sum *.tar.gz > SHA256SUMS.txt
+          SIZE_BYTES=$(stat -c%s "linkforge-${TAG_NAME}-standalone.tar.gz")
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", ${SIZE_BYTES}/1048576}")
+          cat <<EOF > PACKAGE_SIZE_REPORT.md
+          # Package Size Report — LinkForge \`${TAG_NAME}\`
+
+          | Artifact | Size (MB) | Bytes |
+          | :--- | ---: | ---: |
+          | \`linkforge-${TAG_NAME}-standalone.tar.gz\` | ${SIZE_MB} MB | ${SIZE_BYTES} |
+
+          Generated automatically from real built artifacts on \`$(date -u '+%Y-%m-%d %H:%M:%SZ')\`.
+          EOF
+          cd ..
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linkforge-standalone
+          path: release-dist/
+          retention-days: 14
+
+      - name: Attach artifacts to GitHub Release
+        if: github.repository == 'SudhirDevOps1/LinkForge' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-dist/*.tar.gz
+            release-dist/SHA256SUMS.txt
+            release-dist/PACKAGE_SIZE_REPORT.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker-check:
+    name: Docker Build Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: linkforge:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
