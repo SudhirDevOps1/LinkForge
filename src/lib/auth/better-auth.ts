@@ -204,7 +204,12 @@ export const auth = betterAuth({
     phoneNumber({
       sendOTP: async ({ phoneNumber: phone, code }) => {
         // Free messaging channel dispatcher (WhatsApp webhook, Telegram bot, or console outbox)
-        console.log(`[Better Auth OTP] Sending code ${code} to ${phone} via free messaging channel`);
+        // Security: production logs me OTP code kabhi print mat karo.
+        if (process.env.NODE_ENV !== "production") {
+          console.log(`[Better Auth OTP] Sending code ${code} to ${phone} via free messaging channel`);
+        } else {
+          console.log(`[Better Auth OTP] Dispatching OTP to ${phone}`);
+        }
         const webhookUrl = process.env.OTP_WEBHOOK_URL;
         if (webhookUrl) {
           try {

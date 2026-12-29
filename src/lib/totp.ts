@@ -47,9 +47,13 @@ export function verifyTotpToken(token: string, secretBase32: string): boolean {
   if (!token || token.trim().length !== 6) return false;
   const cleanToken = token.trim();
 
+  const tokenBuf = Buffer.from(cleanToken, "utf8");
   for (const offset of [-1, 0, 1]) {
     const expected = generateTotpWindow(secretBase32, 30, offset);
-    if (crypto.timingSafeEqual(Buffer.from(cleanToken), Buffer.from(expected))) {
+    const expectedBuf = Buffer.from(expected, "utf8");
+    // Unicode/multibyte input me byte-length alag ho sakta hai — timingSafeEqual
+    // throw karta hai agar lengths match na karein, isliye pehle check.
+    if (tokenBuf.length === expectedBuf.length && crypto.timingSafeEqual(tokenBuf, expectedBuf)) {
       return true;
     }
   }

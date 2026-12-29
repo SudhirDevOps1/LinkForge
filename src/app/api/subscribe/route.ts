@@ -122,7 +122,9 @@ export const POST = handle(async (req: Request) => {
   // 6. Automatic Mailchimp Audience Sync if configured by creator
   if (profile.mailchimpApiKey && profile.mailchimpApiKey.includes("-")) {
     const dc = profile.mailchimpApiKey.split("-")[1];
-    if (dc) {
+    // Data center code strict validate karo — warna host injection se API key
+    // attacker-controlled host par leak ho sakti hai (e.g. "key-evil.com/").
+    if (dc && /^[a-z]{2}\d{1,2}$/i.test(dc)) {
       // Async fire-and-forget sync to Mailchimp list
       fetch(`https://${dc}.api.mailchimp.com/3.0/lists`, {
         headers: { Authorization: `Bearer ${profile.mailchimpApiKey}` },

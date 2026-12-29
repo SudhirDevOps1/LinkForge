@@ -1,6 +1,7 @@
 // =============================================================================
 // 🔍 Shared bio-page queries — public page aur custom-domain page dono use
 // =============================================================================
+import { cache } from "react";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { links, profiles, type Link, type Profile } from "@/db/schema";
@@ -10,7 +11,9 @@ export interface BioBundle {
   links: Link[];
 }
 
-export async function getBioBySlug(slug: string): Promise<BioBundle | null> {
+// React `cache()` — ek hi request me generateMetadata() + page component dono
+// se call hone par DB query sirf ek baar chalti hai (pehle do baar chalti thi).
+export const getBioBySlug = cache(async (slug: string): Promise<BioBundle | null> => {
   try {
     const [profile] = await db
       .select()
@@ -57,9 +60,9 @@ export async function getBioBySlug(slug: string): Promise<BioBundle | null> {
     }
     throw err;
   }
-}
+});
 
-export async function getBioByDomain(domain: string): Promise<BioBundle | null> {
+export const getBioByDomain = cache(async (domain: string): Promise<BioBundle | null> => {
   try {
     const [profile] = await db
       .select()
@@ -106,4 +109,4 @@ export async function getBioByDomain(domain: string): Promise<BioBundle | null> 
     }
     throw err;
   }
-}
+});

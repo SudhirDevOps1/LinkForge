@@ -10,7 +10,7 @@
 // =============================================================================
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import { eq, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { decryptEmail, decryptField, encryptEmail, encryptField } from "@/lib/db-cipher";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, SESSION_TTL_DAYS, authProvider } from "@/config/auth.config";
@@ -197,16 +197,24 @@ export async function setSessionCookie(token: string, expiresAt: Date) {
         process.env.BETTER_AUTH_SECRET ||
         process.env.AUTH_SECRET ||
         process.env.SESSION_SECRET ||
-        "linkforge-better-auth-secure-secret-entropy-32b";
-      const signature = crypto.createHmac("sha256", secret).update(token).digest("base64");
-      const signedValue = `${token}.${encodeURIComponent(signature)}`;
-      jar.set("better-auth.session_token", signedValue, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        expires: expiresAt,
-      });
+        // Dev convenience only — production me missing secret par hardcoded
+        // fallback allow karna session forgery ka risk hai.
+        (process.env.NODE_ENV === "production"
+          ? ""
+          : "linkforge-better-auth-dev-secret-only");
+      if (secret) {
+        const signature = crypto.createHmac("sha256", secret).update(token).digest("base64");
+        const signedValue = `${token}.${encodeURIComponent(signature)}`;
+        jar.set("better-auth.session_token", signedValue, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          expires: expiresAt,
+        });
+      } else {
+        console.warn("[auth] BETTER_AUTH_SECRET missing — Better Auth cookie bridge skipped");
+      }
     } catch (err) {
       console.warn("[auth] Failed to set Better Auth session cookie:", (err as Error).message);
     }
@@ -270,6 +278,7 @@ export async function signIn(input: {
   }
 
   let passwordOk = false;
+  let accountHashVerified = false;
   if (user?.passwordHash) {
     passwordOk = await verifyPassword(input.password, user.passwordHash);
   }
@@ -281,8 +290,9 @@ export async function signIn(input: {
         const { auth } = await import("./better-auth");
         const ctx = await auth.$context;
         passwordOk = await ctx.password.verify({ password: input.password, hash: acc.password });
+        accountHashVerified = passwordOk;
         if (passwordOk && !user.passwordHash) {
-          // Sync bcrypt passwordHash back to users table
+          // Sync bcrypt passwordHash back to users table (one-time)
           const newBcrypt = await hashPassword(input.password);
           await db.update(users).set({ passwordHash: newBcrypt }).where(eq(users.id, user.id));
         }
@@ -301,24 +311,53 @@ export async function signIn(input: {
     throw new ApiError(403, "Account suspended: " + (user.banReason || "Please contact administrator."));
   }
 
-  // Ensure accounts row is synced with Better Auth scrypt hash for plugins (like 2FA)
+  // Ensure accounts row exists with Better Auth scrypt hash for plugins (like 2FA).
+  // Pehle har login par scrypt hash dobara banta tha (mehnga CPU waste) —
+  // ab stored scrypt hash valid ho to koi hash/write nahi hota.
   try {
-    const { auth } = await import("./better-auth");
-    const ctx = await auth.$context;
-    const baPassword = await ctx.password.hash(input.password);
-    const existingAcc = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.userId, user.id)).limit(1);
-    if (existingAcc.length === 0) {
-      await db.insert(accounts).values({
-        id: crypto.randomUUID(),
-        userId: user.id,
-        accountId: user.id,
-        providerId: "credential",
-        password: baPassword,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-    } else {
-      await db.update(accounts).set({ password: baPassword, updatedAt: new Date() }).where(eq(accounts.userId, user.id));
+    const [existingAcc] = await db
+      .select({ id: accounts.id, password: accounts.password })
+      .from(accounts)
+      .where(eq(accounts.userId, user.id))
+      .limit(1);
+    let needsSync = !existingAcc;
+    if (existingAcc && !accountHashVerified) {
+      if (!existingAcc.password) {
+        needsSync = true;
+      } else {
+        try {
+          const { auth } = await import("./better-auth");
+          const ctx = await auth.$context;
+          const valid = await ctx.password.verify({
+            password: input.password,
+            hash: existingAcc.password,
+          });
+          needsSync = !valid;
+        } catch {
+          needsSync = true;
+        }
+      }
+    }
+    if (needsSync) {
+      const { auth } = await import("./better-auth");
+      const ctx = await auth.$context;
+      const baPassword = await ctx.password.hash(input.password);
+      if (!existingAcc) {
+        await db.insert(accounts).values({
+          id: crypto.randomUUID(),
+          userId: user.id,
+          accountId: user.id,
+          providerId: "credential",
+          password: baPassword,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      } else {
+        await db
+          .update(accounts)
+          .set({ password: baPassword, updatedAt: new Date() })
+          .where(eq(accounts.userId, user.id));
+      }
     }
   } catch {
     // Non-fatal account sync
@@ -517,13 +556,42 @@ export async function resetPassword(token: string, newPassword: string) {
   if (!row || row.usedAt || row.expiresAt.getTime() < Date.now()) {
     throw new ApiError(400, "Password reset link is invalid or has expired. Please request a new one.");
   }
+  // Token ko atomically claim karo — do parallel requests same token se
+  // password reset nahi kar sakti (single-use guarantee).
+  const claimed = await db
+    .update(passwordResetTokens)
+    .set({ usedAt: new Date() })
+    .where(and(eq(passwordResetTokens.id, row.id), isNull(passwordResetTokens.usedAt)))
+    .returning({ id: passwordResetTokens.id });
+  if (claimed.length === 0) {
+    throw new ApiError(400, "Password reset link is invalid or has expired. Please request a new one.");
+  }
+
   await db
     .update(users)
     .set({ passwordHash: await hashPassword(newPassword) })
     .where(eq(users.id, row.userId));
-  await db
-    .update(passwordResetTokens)
-    .set({ usedAt: new Date() })
-    .where(eq(passwordResetTokens.id, row.id));
+
+  // Better Auth accounts table ka scrypt hash bhi sync karo — warna 2FA plugin
+  // / Better Auth flows purane password se hi validate karte rehte.
+  try {
+    const { auth } = await import("./better-auth");
+    const ctx = await auth.$context;
+    const baPassword = await ctx.password.hash(newPassword);
+    const [acc] = await db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(eq(accounts.userId, row.userId))
+      .limit(1);
+    if (acc) {
+      await db
+        .update(accounts)
+        .set({ password: baPassword, updatedAt: new Date() })
+        .where(eq(accounts.userId, row.userId));
+    }
+  } catch (err) {
+    console.warn("[auth] Failed to sync Better Auth password on reset:", (err as Error).message);
+  }
+
   await signOutEverywhere(row.userId);
 }

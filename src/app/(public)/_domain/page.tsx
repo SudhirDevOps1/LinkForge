@@ -14,6 +14,7 @@ import { QRCodeButton } from "@/components/qr-code";
 import { VCardButton } from "@/components/vcard-button";
 import { trackEvent } from "@/lib/analytics";
 import { parseDesign } from "@/lib/design";
+import { profileUnlockCookieName, verifyProfileUnlockToken } from "@/lib/profile-gate";
 import { getBioByDomain } from "@/lib/queries";
 import { triggerWebhooks } from "@/lib/webhooks";
 import { getTheme } from "@/lib/themes";
@@ -28,10 +29,13 @@ export default async function CustomDomainPage() {
 
   const { profile, links } = bio;
 
-  // 🔒 Password gate check for custom domain
+  // 🔒 Password gate check for custom domain (signed cookie — forge nahi ho sakta)
   if (profile.profilePassword) {
     const jar = await cookies();
-    const unlocked = jar.get(`pf_unlock_${profile.id}`);
+    const unlocked = verifyProfileUnlockToken(
+      profile.id,
+      jar.get(profileUnlockCookieName(profile.id))?.value,
+    );
     if (!unlocked) {
       return (
         <ProfilePasswordGate

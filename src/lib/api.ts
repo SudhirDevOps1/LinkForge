@@ -39,8 +39,9 @@ export function handle<Args extends unknown[]>(
     } catch (err) {
       if (err instanceof ApiError) return apiError(err.status, err.message, err.retryAfter);
       console.error("[api] unexpected error:", err);
-      const message = err instanceof Error ? err.message : "Internal server error";
-      return apiError(500, message);
+      // Internal error details (DB errors, stack hints, driver messages) client ko
+      // kabhi mat bhejo — sirf server logs me rahen.
+      return apiError(500, "Internal server error");
     }
   };
 }
@@ -61,7 +62,13 @@ export function assertSameOrigin(req: Request): void {
   if (!origin) {
     throw new ApiError(403, "Origin header missing — request must originate from the browser");
   }
-  const originHost = new URL(origin).host;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    // Malformed Origin header → 500 nahi, seedha CSRF reject
+    throw new ApiError(403, "Cross-origin request blocked (CSRF check failed)");
+  }
   const host = req.headers.get("host");
   if (!host || originHost !== host) {
     throw new ApiError(403, "Cross-origin request blocked (CSRF check failed)");

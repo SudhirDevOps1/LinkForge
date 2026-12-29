@@ -1,10 +1,12 @@
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
-import { json } from "@/lib/api";
+import { guardRateLimit, handle, json } from "@/lib/api";
 import { RESERVED_SLUGS, slugSchema } from "@/lib/validations";
 import { eq } from "drizzle-orm";
 
-export async function GET(req: Request) {
+export const GET = handle(async (req: Request) => {
+  // Public endpoint — DB enumeration/abuse se bachne ke liye rate limit
+  await guardRateLimit(req, "username:check", 60);
   const { searchParams } = new URL(req.url);
   const rawSlug = (searchParams.get("slug") || "").trim().toLowerCase();
 
@@ -59,4 +61,4 @@ export async function GET(req: Request) {
       reason: "Available! Free forever",
     });
   }
-}
+});

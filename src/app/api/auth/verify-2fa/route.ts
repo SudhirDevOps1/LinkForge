@@ -12,7 +12,7 @@ import { isSqliteProvider } from "@/config/db.config";
 import * as pgSchema from "@/db/schema";
 import * as sqliteSchema from "@/db/schema.sqlite";
 import { createSession, setSessionCookie } from "@/lib/auth";
-import { encryptEmail } from "@/lib/db-cipher";
+import { decryptEmail, decryptField, encryptEmail } from "@/lib/db-cipher";
 import { clientIp } from "@/lib/rate-limit";
 import { verifyTotpToken } from "@/lib/totp";
 
@@ -81,7 +81,14 @@ export const POST = handle(async (req: Request) => {
       remainingCodes = [];
     }
 
-    const matchedIdx = remainingCodes.findIndex((bc) => bc.toLowerCase() === code.toLowerCase());
+    // Constant-time compare — timing se backup code guess nahi ho sakta.
+    const { timingSafeEqual } = await import("node:crypto");
+    const codeLower = code.toLowerCase();
+    const matchedIdx = remainingCodes.findIndex((bc) => {
+      const a = Buffer.from(String(bc).toLowerCase(), "utf8");
+      const b = Buffer.from(codeLower, "utf8");
+      return a.length === b.length && timingSafeEqual(a, b);
+    });
     if (matchedIdx !== -1) {
       verified = true;
       remainingCodes.splice(matchedIdx, 1);
@@ -124,8 +131,9 @@ export const POST = handle(async (req: Request) => {
     success: true,
     user: {
       id: user.id,
-      email: user.email,
-      name: user.name,
+      // DB me email/name encrypted hote hain — client ko decrypted values do
+      email: decryptEmail(user.email),
+      name: decryptField(user.name),
     },
   });
 });

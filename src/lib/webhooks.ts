@@ -45,10 +45,29 @@ function formatPayloadForUrl(
   payload: WebhookPayload
 ): { targetUrl: string; body: string; headers: Record<string, string>; followSafeRedirects?: boolean } {
   const targetUrl = normalizeWebhookUrl(rawUrl);
-  const isDiscord = targetUrl.includes("discord.com/api/webhooks") || targetUrl.includes("discordapp.com/api/webhooks");
-  const isSlack = targetUrl.includes("hooks.slack.com");
-  const isGoogleAppsScript = targetUrl.includes("script.google.com");
-  const isStoat = targetUrl.includes("stoat.chat") || targetUrl.includes("revolt.chat");
+  // Platform detection sirf parsed URL ke host/path se — `includes()` query
+  // string ya path me craft karke galat payload format inject kiya ja sakta tha.
+  let parsedTarget: URL | null = null;
+  try {
+    parsedTarget = new URL(targetUrl);
+  } catch {
+    parsedTarget = null;
+  }
+  const host = parsedTarget?.hostname.toLowerCase() ?? "";
+  const pathname = parsedTarget?.pathname ?? "";
+  const isDiscord =
+    (host === "discord.com" ||
+      host === "discordapp.com" ||
+      host === "ptb.discord.com" ||
+      host === "canary.discord.com") &&
+    pathname.startsWith("/api/webhooks");
+  const isSlack = host === "hooks.slack.com";
+  const isGoogleAppsScript = host === "script.google.com";
+  const isStoat =
+    host === "stoat.chat" ||
+    host === "api.stoat.chat" ||
+    host === "revolt.chat" ||
+    host === "api.revolt.chat";
 
   const timeStr = new Date(payload.timestamp).toUTCString();
 

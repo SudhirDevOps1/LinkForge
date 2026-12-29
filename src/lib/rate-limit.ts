@@ -148,14 +148,24 @@ export async function rateLimitDual(
   return ipResult;
 }
 
-/** Request se best-effort client IP nikaalo */
-export function clientIp(req: Request): string {
-  const h = (n: string) => req.headers.get(n);
+/**
+ * Headers se best-effort client IP nikaalo.
+ * Trust order: platform-injected headers pehle (cf-connecting-ip, x-real-ip),
+ * phir proxy chain ka pehla x-forwarded-for. x-forwarded-for ko sabse pehle
+ * rakhne se client arbitrary spoofed IP bhej kar rate-limit bypass kar sakta tha.
+ */
+export function clientIpFromHeaders(headers: Headers): string {
+  const h = (n: string) => headers.get(n);
   const fwd = h("x-forwarded-for");
   return (
+    h("cf-connecting-ip")?.trim() ||
+    h("x-real-ip")?.trim() ||
     fwd?.split(",")[0]?.trim() ||
-    h("x-real-ip") ||
-    h("cf-connecting-ip") ||
     "0.0.0.0"
   );
+}
+
+/** Request se best-effort client IP nikaalo */
+export function clientIp(req: Request): string {
+  return clientIpFromHeaders(req.headers);
 }

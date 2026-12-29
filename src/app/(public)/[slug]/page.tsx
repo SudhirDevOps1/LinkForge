@@ -18,6 +18,7 @@ import { VCardButton } from "@/components/vcard-button";
 import { FloatingActionBar } from "@/components/floating-action-bar";
 import { trackEvent } from "@/lib/analytics";
 import { parseDesign } from "@/lib/design";
+import { profileUnlockCookieName, verifyProfileUnlockToken } from "@/lib/profile-gate";
 import { getBioBySlug } from "@/lib/queries";
 import { triggerWebhooks } from "@/lib/webhooks";
 import { getTheme } from "@/lib/themes";
@@ -65,10 +66,13 @@ export default async function PublicBioPage({ params }: Ctx) {
 
   const { profile, links } = bio;
 
-  // 🔒 Password gate check
+  // 🔒 Password gate check (signed cookie — forge nahi ho sakta)
   if (profile.profilePassword) {
     const jar = await cookies();
-    const unlocked = jar.get(`pf_unlock_${profile.id}`);
+    const unlocked = verifyProfileUnlockToken(
+      profile.id,
+      jar.get(profileUnlockCookieName(profile.id))?.value,
+    );
     if (!unlocked) {
       return (
         <ProfilePasswordGate
@@ -128,10 +132,9 @@ export default async function PublicBioPage({ params }: Ctx) {
   const showAnnouncement = ann && (!ann.expiresAt || new Date(ann.expiresAt) > now);
 
   // 📝 Daily Micro-Blog & Journal integration
-  let blogManifest = await getBlogManifest(profile.id);
-  if (!blogManifest.posts || blogManifest.posts.length === 0) {
-    blogManifest = await getBlogManifest(profile.slug);
-  }
+  // getBlogManifest id ya slug dono se canonical manifest resolve karta hai —
+  // pehle dono call hoti thi (duplicate DB + storage reads har view par).
+  const blogManifest = await getBlogManifest(profile.id);
   const publishedBlogPosts = blogManifest.posts || [];
   const latestBlogPost = publishedBlogPosts[0] || null;
   const profileUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/${profile.slug}`;

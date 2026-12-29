@@ -6,6 +6,7 @@
 // Database is never bloated with heavy article bodies.
 // Manifest index is maintained at `blogs/${profileId}/manifest.json`.
 // =============================================================================
+import { cache } from "react";
 import { getStorageAdapter } from "./storage";
 import { decryptFilePayload, isPayloadEncrypted } from "./file-cipher";
 import { db } from "@/db";
@@ -69,7 +70,9 @@ async function resolveProfileIdentifiers(identifier: string): Promise<{ id: stri
   }
 }
 
-export async function getBlogManifest(profileIdentifier: string): Promise<BlogManifest> {
+// Per-request memoization — page render me same profile ka manifest ek hi baar
+// storage/DB se read ho.
+export const getBlogManifest = cache(async (profileIdentifier: string): Promise<BlogManifest> => {
   const adapter = await getStorageAdapter();
   const cleanId = (profileIdentifier || "").trim();
 
@@ -129,7 +132,7 @@ export async function getBlogManifest(profileIdentifier: string): Promise<BlogMa
   }
 
   return manifest || { profileId: canonicalFolder, updatedAt: new Date().toISOString(), posts: [] };
-}
+});
 
 export async function saveBlogPost(
   profileId: string,

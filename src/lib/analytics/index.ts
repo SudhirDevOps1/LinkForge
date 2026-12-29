@@ -10,6 +10,7 @@ import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { events, links, type AnalyticsEvent } from "@/db/schema";
 import { hashIp } from "@/lib/crypto";
+import { clientIpFromHeaders } from "@/lib/rate-limit";
 
 // ---- Lightweight UA parser (no heavy dependency) -----------------------------
 export function parseUserAgent(ua: string): {
@@ -79,12 +80,7 @@ export async function trackEvent(input: TrackInput): Promise<void> {
     headers.get("cf-ipcountry") ??
     headers.get("x-country-code") ??
     "";
-  const fwd = headers.get("x-forwarded-for");
-  const ip =
-    fwd?.split(",")[0]?.trim() ??
-    headers.get("x-real-ip") ??
-    headers.get("cf-connecting-ip") ??
-    "0.0.0.0";
+  const ip = clientIpFromHeaders(headers);
 
   await db.insert(events).values({
     profileId: input.profileId,
@@ -121,7 +117,14 @@ export interface AnalyticsSummary {
   referrers: Array<{ name: string; value: number }>;
 }
 
-function group(rows: AnalyticsEvent[], key: keyof AnalyticsEvent) {
+// Aggregation ke liye sirf zaroori columns (id/IP raw etc. fetch karne ki
+// zaroorat nahi — network + memory dono bachte hain).
+type SummaryRow = Pick<
+  AnalyticsEvent,
+  "type" | "linkId" | "ipHash" | "device" | "browser" | "os" | "country" | "referrer" | "createdAt"
+>;
+
+function group(rows: SummaryRow[], key: keyof SummaryRow) {
   const map = new Map<string, number>();
   for (const r of rows) {
     const k = String(r[key] ?? "") || "Unknown";
@@ -140,12 +143,30 @@ export async function getAnalyticsSummary(
 ): Promise<AnalyticsSummary> {
   const end = opts?.endDate ?? new Date();
   const since = new Date(end.getTime() - days * 86_400_000);
-  let rows = await db
-    .select()
-    .from(events)
-    .where(and(eq(events.profileId, profileId), gte(events.createdAt, since), lt(events.createdAt, end)))
-    .orderBy(desc(events.createdAt))
-    .limit(50_000);
+  // Events aur profile links dono query parallel me chalao (pehle sequential thi).
+  const [eventRows, profileLinks] = await Promise.all([
+    db
+      .select({
+        type: events.type,
+        linkId: events.linkId,
+        ipHash: events.ipHash,
+        device: events.device,
+        browser: events.browser,
+        os: events.os,
+        country: events.country,
+        referrer: events.referrer,
+        createdAt: events.createdAt,
+      })
+      .from(events)
+      .where(and(eq(events.profileId, profileId), gte(events.createdAt, since), lt(events.createdAt, end)))
+      .orderBy(desc(events.createdAt))
+      .limit(50_000),
+    db
+      .select({ id: links.id, title: links.title, url: links.url })
+      .from(links)
+      .where(eq(links.profileId, profileId)),
+  ]);
+  let rows: SummaryRow[] = eventRows;
   // Device filter (dashboard ?device=Mobile) — saare aggregations respect karte hain
   if (opts?.device) {
     rows = rows.filter((r) => r.device === opts.device);
@@ -169,11 +190,7 @@ export async function getAnalyticsSummary(
     else bucket.clicks += 1;
   }
 
-  // Top links
-  const profileLinks = await db
-    .select({ id: links.id, title: links.title, url: links.url })
-    .from(links)
-    .where(eq(links.profileId, profileId));
+  // Top links (profileLinks upar parallel fetch ho chuka hai)
   const clickCount = new Map<string, number>();
   for (const c of clicks) {
     if (c.linkId) clickCount.set(c.linkId, (clickCount.get(c.linkId) ?? 0) + 1);
