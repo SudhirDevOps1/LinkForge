@@ -2,12 +2,12 @@
 
 <br/>
 
-<img src="https://img.shields.io/badge/Next.js-16.3_Turbopack-black?style=for-the-badge&logo=next.js" alt="Next.js">
+<img src="https://img.shields.io/badge/Next.js-16.4_Turbopack-black?style=for-the-badge&logo=next.js" alt="Next.js">
 <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/TailwindCSS-4.1-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+<img src="https://img.shields.io/badge/TailwindCSS-4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
 <img src="https://img.shields.io/badge/Drizzle_ORM-0.45-C5F74F?style=for-the-badge&logo=drizzle" alt="Drizzle ORM">
-<img src="https://img.shields.io/badge/Better_Auth-Enterprise-9333EA?style=for-the-badge" alt="Better Auth">
-<img src="https://img.shields.io/badge/WebAuthn-Passkeys-0070F3?style=for-the-badge" alt="WebAuthn Passkeys">
+<img src="https://img.shields.io/badge/Better_Auth-1.7-9333EA?style=for-the-badge" alt="Better Auth">
+<img src="https://img.shields.io/badge/WebAuthn-Passkeys-0070F3?style=for-the-badge&logo=webauthn" alt="WebAuthn Passkeys">
 <img src="https://img.shields.io/badge/ALTCHA-Proof_of_Work-10B981?style=for-the-badge" alt="ALTCHA PoW">
 <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License">
 
@@ -15,14 +15,14 @@
 
 # ⚡ LinkForge
 
-### **The Enterprise Open-Source Link-in-Bio & Creator Platform**
+### **Open-Source Link-in-Bio, Creator Storefront & Blog Platform**
 
 One link. Every platform. Zero vendor lock-in.  
-Runs on any database · Any object storage · Any cloud host · 100% self-hostable.
+Runs on any supported database · any supported object storage · any cloud host · 100% self-hostable.
 
 <br/>
 
-[**Live Demo**](https://inkorge-demo.vercel.app) · [**Interactive Web Docs**](/docs) · [**GitHub Docs**](docs/) · [**Troubleshooting & Errors**](docs/troubleshooting.md) · [**Report Issue**](https://github.com/SudhirDevOps1/LinkForge/issues)
+[**Interactive Web Docs**](/docs) · [**Docs Hub**](docs/README.md) · [**Usage Guide**](docs/usage.md) · [**REST API**](docs/api.md) · [**Troubleshooting**](docs/troubleshooting.md) · [**Report Issue**](https://github.com/SudhirDevOps1/LinkForge/issues)
 
 </div>
 
@@ -31,313 +31,337 @@ Runs on any database · Any object storage · Any cloud host · 100% self-hostab
 ## 📑 Table of Contents
 
 - [Overview](#-overview)
+- [Feature Highlights](#-feature-highlights)
 - [System Architecture](#-system-architecture)
-- [Enterprise Feature Matrix](#-enterprise-feature-matrix)
-  - [🔐 Hardened Authentication & Better Auth Stack](#1--hardened-authentication--better-auth-plugin-stack)
-  - [🛡️ Bot Defense & Rate Limiting](#2-️-bot-defense--rate-limiting)
-  - [🔒 Zero-Knowledge Storage Bucket Encryption](#3--zero-knowledge-storage-bucket-encryption-file-cipher)
-  - [📱 Multi-Device Responsive Presentation](#4--multi-device-responsive-presentation)
-  - [🔗 Dynamic Link & Bento Builder](#5--dynamic-link--bento-builder)
-  - [✍️ Serverless Object Storage Blog Engine](#6-️-serverless-object-storage-blog-engine)
-  - [🛍️ Creator Monetization Studio](#7-️-creator-monetization-studio)
-  - [📊 Privacy Analytics & OLAP Engine](#8--privacy-analytics--olap-engine)
-  - [🗄️ Multi-Dialect Database (21 Tables)](#9-️-multi-dialect-database-21-tables)
-  - [📦 Universal S3 Object Storage](#10--universal-s3-object-storage)
 - [Quick Start](#-quick-start)
+- [Available Scripts](#-available-scripts)
 - [Configuration & Environment Variables](#-configuration--environment-variables)
-- [Database Schema Reference](#-database-schema-reference-21-tables)
-- [API Reference](#-api-reference)
+- [Database Schema Reference (21 Tables)](#-database-schema-reference-21-tables)
+- [REST API Overview](#-rest-api-overview)
 - [Multi-Cloud Deployment](#-multi-cloud-deployment)
 - [Documentation Index](#-documentation-index)
+- [Contributing](#-contributing)
 - [License](#-license)
 
 ---
 
 ## 🌟 Overview
 
-**LinkForge** is a sovereign, production-ready link-in-bio builder and creator monetization storefront built with the modern web stack. It gives creators, developers, and businesses a high-converting digital home — without recurring platform subscriptions, proprietary data silos, or invasive third-party tracking.
+**LinkForge** is a production-ready, self-hostable link-in-bio builder, creator storefront, daily blog engine, and privacy-first analytics platform built with Next.js App Router, TypeScript, Drizzle ORM, and Tailwind CSS.
 
-### 🏆 Why Choose LinkForge?
+Creators can publish a personalized page with rich link cards, embedded media, scheduling, lead magnets, countdowns, newsletter capture, blog posts, digital products, and 1:1 booking — without recurring platform fees, proprietary data silos, or invasive third-party tracking.
 
-* **Zero Vendor Lock-In**: Swap database engines and cloud storage providers with a single environment variable change.
-* **Biometric Hardware Passkeys**: Instant, phishing-resistant WebAuthn logins via Touch ID, Face ID, Windows Hello, and YubiKeys.
-* **Proof-of-Work Bot Defense**: Embedded ALTCHA cryptographic challenges eliminate bot spam and credential stuffing without tracking cookies or third-party CAPTCHAs.
-* **Serverless Object Storage Blogging**: Store daily long-form blog articles directly in Backblaze B2 or Cloudflare R2 with dual manifest auto-healing and zero relational database bloat.
-* **0% Platform Commission Monetization**: Sell courses, book paid 1:1 mentorship calls, distribute digital downloads, and accept direct payments via UPI QR and global tip jars.
-* **Privacy-First Analytics**: In-browser DuckDB OLAP aggregation achieving **98%+ database space savings** with zero tracking cookies and salted SHA-256 IP hashes.
+### Why LinkForge?
+
+- **Zero Vendor Lock-In** — swap between PostgreSQL, Neon, Supabase, Turso/libSQL, and Cloudflare D1, or between local disk, Backblaze B2, Cloudflare R2, AWS S3, MinIO, and Vercel Blob via environment variables.
+- **Privacy-First Analytics** — no tracking cookies, salted SHA-256 visitor IP hashes, daily rollups for compact storage, in-browser DuckDB OLAP queries, and CSV/NDJSON/DuckDB exports.
+- **Hardened Auth Stack** — Better Auth integration with WebAuthn passkeys, TOTP 2FA with recovery codes, studio session fallback, ALTCHA proof-of-work bot defense, and rate limiting (in-memory or Upstash Redis).
+- **Encryption at Rest** — optional AES-256 field encryption for personal data (`db-cipher`) and AES-256-GCM encryption for stored media (`file-cipher`) with magic-byte validation.
+- **Creator Business Tools** — storefront products, courses, mentorship booking, lead magnets, UPI/WhatsApp quick actions, newsletter subscribers, and a serverless object-storage blog with an in-app Markdown studio.
+- **Developer Friendly** — REST API v1 with hashed API keys, signed webhooks (`X-LinkForge-Signature`), link health checker, integrations, profile JSON export/import, and an interactive `/docs` page.
+
+---
+
+## ✨ Feature Highlights
+
+### 🔗 Link & Bento Builder
+- **29 link types** — `link`, `file`, `video`, `audio`, `image`, `pdf`, `markdown`, `youtube`, `spotify`, `course`, `playlist`, `product`, `lead_magnet`, `countdown`, `contact`, `cal`, `substack`, `discord`, `telegram`, `twitch`, `x`, `instagram`, `tiktok`, `github`, `embed`, `whatsapp`, `upi`, `phone`, `email`.
+- **Bento sizes** — `standard`, `wide`, `tall`, `feature`; switch between vertical list and Bento grid layouts.
+- **Rich editing** — drag-and-drop reorder (`@dnd-kit`), pin/spotlight links, badge labels, scheduling and expiry, active/inactive toggle, duplicate, QR code per link, search and filters, thumbnails with lightbox, phone preview, and OpenGraph auto-fetch via SSRF-safe `safeFetch`.
+- **Lead capture & conversion** — UPI payment generators, WhatsApp buttons, lead-magnet email capture, countdown timers, contact/inquiry forms, and newsletter subscribe blocks.
+- **Link health checker** — one-click `/api/links/health` check probes web links with SSRF protections (`HEAD` with `GET` fallback, bounded redirects/timeouts, concurrency 4, max 50 links) and flags `Healthy`, `Redirects`, `Broken (404)`, `Timeout`, or `Blocked` badges in the editor.
+
+### 🎨 Appearance & Profile
+- Themes, layouts, accent colors, background gradients, avatar, typography, icon styles, custom CSS (sanitized), SEO title/description, favicon/meta pixels, custom domains (`_domain` route), and public profile rendering at `/[slug]`.
+- Appearance editor, media manager, and profile export/import with optional encryption unlock.
+
+### ✍️ Serverless Object-Storage Blog
+- Markdown articles and manifests are stored directly in object storage under `blogs/${slug}/` (B2/S3/R2) with dual-manifest auto-healing.
+- In-app Markdown studio with live editing, cover uploads, tags, and reading time.
+- Public blog routes: `/[slug]/blog`, `/[slug]/blog/[postSlug]`.
+
+### 🛍️ Creator Monetization Studio
+- Store page (`/dashboard/store`), courses and playlists with syllabi, 1:1 mentorship booking, digital product/download fulfillment, direct 0% commission UPI payments, and Media Kit inquiry pages (`/[slug]/mediakit`).
+- See [`docs/superprofile-monetization.md`](docs/superprofile-monetization.md).
+
+### 📊 Privacy-First Analytics
+- Cookie-free view/click tracking with salted SHA-256 IP hashes and edge geo headers.
+- Analytics dashboard (`/dashboard/analytics`) with charts (Recharts), summary API, daily rollups, in-browser DuckDB OLAP view, and export (`csv`, formula-safe via `src/lib/csv.ts`, `ndjson.gz`, DuckDB SQL).
+- Retention pruning via `ANALYTICS_RETENTION_DAYS`.
+
+### 🔐 Authentication & Security
+- Better Auth (`src/lib/auth/better-auth.ts`) with email/password, WebAuthn passkeys (`@better-auth/passkey`), TOTP 2FA + recovery codes, optional phone OTP, and organizations/admin/anonymous plugins.
+- ALTCHA SHA-256 proof-of-work challenges on sensitive forms.
+- Dual-bucket rate limiting with `Retry-After` headers; Upstash Redis supported automatically when configured.
+- CSRF protection via strict `SameSite` cookies + origin/host verification on mutations.
+- Hardened Content-Security-Policy: `'unsafe-eval'` is dev-only; production allows `'wasm-unsafe-eval'` for DuckDB, with `object-src 'none'`, `frame-ancestors 'self'`, and `worker-src 'self' blob:`.
+- Multi-pass `sanitizeText()` / `sanitizeCss()` defense against stored XSS and CSS injection; SSRF-safe outbound fetch (`src/lib/outbound.ts`); HMAC-SHA256 signed webhooks.
+- See [`docs/security.md`](docs/security.md).
+
+### 📦 Universal Storage & Media
+- Adapters for `local`, `b2`, `r2`, `s3`, `minio`, and `vercel-blob`.
+- Direct client PUT via short-lived presigned tickets, magic-byte validation before commit, private proxy streaming with HTTP Range at `/api/file/[...key]`, and encrypted-at-rest file cipher (`LENC\x01`).
+- Media manager with uploads, thumbnails, and file records.
+
+### 🔌 Integrations & Developer API
+- **Public REST API v1** (`/api/v1/profile`, `/api/v1/links`, `/api/v1/links/[id]`, `/api/v1/analytics`) authenticated with `Authorization: Bearer lfk_...` keys (shown once, SHA-256 hashed, prefix-indexed, revocable), per-key rate limits, and `X-RateLimit-*` headers. Full reference: [`docs/api.md`](docs/api.md).
+- **Webhooks** for `click`, `view`, `subscribe`, `inquiry`, `test` with `X-LinkForge-Signature` HMAC-SHA256; auto-formatting for Discord, Slack, Google Apps Script, Stoat/Revolt, and generic receivers.
+- **Integrations hub** — GitHub, RSS/Atom feed import, profile import/export, and API key management.
 
 ---
 
 ## 🏗️ System Architecture
 
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                     PRESENTATION (Next.js 16 App Router)                     │
+│  Public /[slug] · Blog · Media Kit · /docs · Dashboard · Auth pages          │
+│  Tailwind CSS 4 · Bento grid · Recharts · @dnd-kit · qrcode.react            │
+└───────────────────────────────────┬──────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        SECURITY & REQUEST GATEWAY                            │
+│  CSP & security headers · ALTCHA PoW · rate limits · origin checks           │
+│  Zod validation + sanitizers · SSRF-safe outbound · db/file ciphers          │
+└───────────────────────────────────┬──────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌──────────────────────────┬────────────────────────┬──────────────────────────┐
+│  API ROUTES (/api/*)     │  PUBLIC REST API v1    │  SERVER LIBRARIES        │
+│  auth · links · media    │  Bearer lfk_ keys      │  analytics · webhooks    │
+│  blog · profile · files  │  profile · links CRUD  │  outbound · storage      │
+│  webhooks · keys · etc.  │  analytics summary     │  auth · design · mail    │
+└──────────────────────────┴────────────────────────┴──────────────────────────┘
+                                    │
+                                    ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                        MULTI-DIALECT DATABASE (21 TABLES)                    │
+│   PostgreSQL · Neon · Supabase · Turso/libSQL · Cloudflare D1                │
+│   Drizzle ORM · auto-migrate · analytics rollups                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                    OBJECT STORAGE (local/b2/r2/s3/minio/vercel-blob)         │
+│   Media & files · Blog markdown · presigned uploads · encrypted streaming    │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                               LINKFORGE PRESENTATION LAYER                             │
-│     Next.js 16 App Router · Tailwind CSS 4 · Adaptive Bento Grid · Desktop Glass Frame │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                               SECURITY & BOT GATEWAY                                   │
-│  • ALTCHA Proof-of-Work Verification      • Dual-Bucket Sliding Window Rate Limiting   │
-│  • Constant-Time DUMMY_HASH Defense       • Zero-Knowledge AES-256-GCM db-cipher       │
-└───────────────────────────────────────────┬────────────────────────────────────────────┘
-                                            │
-                                            ▼
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                  CORE APPLICATION ENGINES                              │
-├──────────────────────────┬─────────────────────────────┬───────────────────────────────┤
-│ 🔐 Better Auth Stack     │ ✍️ Daily Blog Engine         │ 🛍️ Creator Studio           │
-│ • WebAuthn Passkeys      │ • S3/B2 Object Storage      │ • Video Courses & Syllabi     │
-│ • RFC 6238 TOTP 2FA      │ • Dual Manifest Healing     │ • 1:1 Mentorship Booking      │
-│ • Multi-Tenant Orgs      │ • Markdown Live Editor      │ • Digital File Fulfillment    │
-│ • Anonymous Guest Trial  │ • Zero-Cache Dynamic Routes │ • Direct 0% Commission UPI    │
-└──────────────────────────┴─────────────────────────────┴───────────────────────────────┘
-                                            │
-                                            ▼
-┌───────────────────────────────────────────┴────────────────────────────────────────────┐
-│                         MULTI-DIALECT DATABASE LAYER (21 TABLES)                       │
-│      PostgreSQL (Self-hosted / Docker)  ·  Neon (Serverless HTTP)  ·  Supabase Pooler  │
-│             Turso (libSQL Global Edge)  ·  Cloudflare D1 (Native Edge SQLite)          │
-└────────────────────────────────────────────────────────────────────────────────────────┘
-```
+
+Deeper dive: [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
-## 🚀 Enterprise Feature Matrix
+## 🚀 Quick Start
 
-### 1. 🔐 Hardened Authentication & Better Auth Plugin Stack
-* **Transparent AES-256 Database Encryption (`db-cipher`)**: All sensitive PII (`users.email`, `users.name`, `subscribers.email`, `subscribers.name`) is encrypted at rest in Neon DB / Postgres / SQLite. Emails are encrypted with deterministic AES-256-CBC (`enc:em:...`) and names with AES-256-GCM (`enc:v1:...`). Database inspection and SQL dumps reveal **zero raw personal data**.
-* **Encrypted Drizzle Adapter**: Our custom `encryptedDrizzleAdapter` wraps `@better-auth/drizzle-adapter` to seamlessly transform queries (e.g. `WHERE email = ?` -> `WHERE email = enc:em:...`) and decrypt records in application memory so Better Auth plugins run with 100% native compatibility.
-* **WebAuthn / FIDO2 Passkeys (`@better-auth/passkey`)**: Hardware-backed biometric authentication via Touch ID, Face ID, Windows Hello, and YubiKeys with public-key cryptographic verification.
-* **Two-Factor Authentication (`twoFactor`)**: Zero-cost TOTP authenticator app support (Google Authenticator, Microsoft Authenticator, 1Password) with 10 offline recovery backup codes and visual QR Code generation.
-* **Phone Number OTP (`phoneNumber`)**: Free multi-channel dispatch (WhatsApp webhooks, Telegram bots, or console outbox) without expensive SMS vendor fees.
-* **Self-Sovereign 2FA Password Reset**: Users with active TOTP or backup codes can reset their credentials directly without third-party email dependencies.
-* **Multi-Tenant Organizations (`organization`)**: Workspace management with team role hierarchies (`owner`, `admin`, `member`) and time-limited invitations.
-* **Anonymous Guest Trials (`anonymous`)**: Instant creator customization exploration that converts seamlessly to permanent accounts.
-* **Administrative Controls (`admin`)**: Role-based access control, user bans, and audit-friendly session impersonation.
+**Prerequisites:** Node.js 20+ (tested on Node 26), [pnpm](https://pnpm.io/) 12+ (repo uses `pnpm` exclusively), and a supported database (PostgreSQL locally via Docker, or Neon/Supabase/Turso cloud).
 
-### 2. 🛡️ Bot Defense & Rate Limiting
-* **ALTCHA Proof-of-Work Shield**: Eliminates tracking-based CAPTCHAs by issuing SHA-256 cryptographic challenges solved client-side across Login, Signup, Password Reset, 2FA Reset, and Newsletter Subscriptions.
-* **Dual-Bucket Sliding Window Rate Limiting**: Simultaneous protection across IP origin buckets and target account email buckets with standard RFC `Retry-After: <sec>` headers.
-* **Client-Side Throttling & Cooldown UX**: Live 1-second countdown cooldown banner and reactively disabled submission controls after repeated failed attempts.
-* **Generic Error Messages & Timing Attack Defense**: Constant-time `DUMMY_HASH` verification and generic error notifications ("Invalid email or password") eliminate user enumeration side channels.
-
-### 3. 🔒 Zero-Knowledge Storage Bucket Encryption (`file-cipher`)
-* **Payload Encryption at Rest**: Every media file, avatar, and document uploaded to Backblaze B2, S3, or local storage is encrypted before writing using AES-256-GCM with the `LENC\x01` binary magic header.
-* **Zero-Leak Storage Security**: Direct inspection of the storage bucket or local directory reveals only unreadable ciphertext; files are decrypted on-the-fly only during authenticated proxy streaming or download.
-
-### 4. 📱 Multi-Device Responsive Presentation
-* **Adaptive Mobile-First Layout**: Sleek, thumb-friendly vertical links on compact viewports (< 640px).
-* **Desktop Glassmorphism Framing**: Automatic transformation on tablets and wide screens into an elevated, centered glassmorphism canvas (`max-w-2xl`, subtle borders, backdrop-blur).
-* **Ambient Lighting Glow**: Eliminates empty dark voids on widescreen displays with ambient blurred color orbs.
-* **Dynamic Typography Scaling**: Display names, avatars, and bio descriptions scale seamlessly across mobile, desktop, and ultra-wide displays.
-
-### 5. 🔗 Dynamic Link & Bento Builder
-* **Interactive Bento Grid**: Switch between vertical list mode and masonry Bento grid layouts with standard, wide, tall, and hero cards.
-* **12 Interactive Card Embeds**: YouTube player, Spotify streams, Twitter/X, Instagram, TikTok, GitHub repositories, PDF viewer, custom audio, email, phone, and standard links.
-* **Drag-and-Drop Reordering**: Smooth animations powered by `@dnd-kit`.
-* **Link Scheduling & Pinned Cards**: Automatic visibility triggers based on start and expiration dates, with pinned cards remaining fixed at the top.
-
-### 6. ✍️ Serverless Object Storage Blog Engine
-* **Direct Object Storage Persistence**: Long-form markdown articles and manifests are saved directly to your S3/B2 bucket (`blogs/${slug}/`).
-* **Dual Manifest Auto-Healing**: Maintains manifest synchronization across both profile slugs and internal UUIDs, auto-repairing legacy links on-the-fly.
-* **Instant Publication**: Uses Next.js dynamic routing with `revalidate = 0` and `Cache-Control: no-store` headers so new articles appear instantly.
-* **In-App Markdown Studio**: Live side-by-side editing, cover image uploads, tag assignment, and reading time calculation.
-
-### 7. 🛍️ Creator Monetization Studio
-* **Multi-Module Courses**: Structured masterclasses with chapter breakdowns, lesson duration badges, and sample preview tags.
-* **1:1 Mentorship Booking**: Dedicated consultation blocks with duration selectors and direct links to Cal.com, Calendly, or Google Meet.
-* **Digital Download Fulfillment**: Sell engineering PDFs, design UI kits, and source code bundles with instant post-purchase delivery.
-* **0% Commission Direct Payments**: Accept direct UPI peer-to-peer payments via QR code (Google Pay, PhonePe, Paytm) and global tip jars (Stripe, PayPal, Buy Me a Coffee).
-
-### 8. 📊 Privacy Analytics & OLAP Engine
-* **Zero Tracking Cookies**: 100% GDPR/CCPA compliant without cookie consent banners.
-* **Salted SHA-256 IP Hashes**: Visitor IPs are hashed with server entropy; raw IP addresses are never saved to disk.
-* **DuckDB In-Browser OLAP**: Query millions of visitor events using in-browser DuckDB WebAssembly.
-* **Compact Daily Rollups**: Aggregates raw views into daily buckets, reducing database storage requirements by **over 98%**.
-
-### 9. 🗄️ Multi-Dialect Database (21 Tables)
-* **Unified Query Interface**: Powered by Drizzle ORM for PostgreSQL and SQLite.
-* **Zero-Config Auto-Migrator (`src/db/auto-migrate.ts`)**: Automatically provisions and verifies all 21 tables during cold starts.
-* **Single-Click Bootstrap Scripts**: Includes [`neon-reset.sql`](neon-reset.sql) and [`scripts/neon-reset.sql`](scripts/neon-reset.sql) for instant cloud database resets.
-
-### 10. 📦 Universal S3 Object Storage
-* **Universal Adapter Interface**: Switch seamlessly between Backblaze B2, Cloudflare R2, AWS S3, MinIO, Vercel Blob, and Local Disk.
-* **Direct Client PUT**: Browser uploads stream directly to storage buckets using short-lived presigned tickets.
-* **Fail-Closed Magic Byte Validation**: Protects against executable spoofing by validating binary signatures before committing records.
-* **Private Proxy Streaming**: Streams private media through `/api/file/[...key]` with HTTP 206 Range seeking and immutable caching.
-
----
-
-## 💻 Quick Start
-
-### 1. Clone the Repository
+### 1. Clone the repository
 ```bash
 git clone https://github.com/SudhirDevOps1/LinkForge.git
 cd LinkForge
 ```
 
-### 2. Install Dependencies
+### 2. Install dependencies
 ```bash
-npm install
+pnpm install
 ```
 
-### 3. Configure Environment Variables
-Copy the example environment file and configure your credentials:
+### 3. Configure environment variables
 ```bash
 cp .env.example .env
 ```
-
-Generate your cryptographic secrets:
+At minimum set:
+```env
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+DATABASE_PROVIDER="postgres"
+DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/linkforge"
+AUTH_SECRET="<64-hex-chars>"
+BETTER_AUTH_SECRET="<64-hex-chars>"
+BETTER_AUTH_URL="http://localhost:3000"
+STORAGE_PROVIDER="local"
+UPLOAD_DIR="./uploads"
+```
+Generate secrets:
 ```bash
-# Generate 32 random bytes for BETTER_AUTH_SECRET and AUTH_SECRET:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
+Every variable (databases, storage, Upstash, OAuth, analytics, email, encryption) is documented inline in [`.env.example`](.env.example).
 
-### 4. Run the Development Server
+### 4. Push/migrate the database schema
 ```bash
-npm run dev
+pnpm db:push          # PostgreSQL (Drizzle Kit push)
+pnpm db:push:turso    # Turso / libSQL
+pnpm db:push:d1       # Cloudflare D1
+pnpm db:migrate       # Alternative: run scripts/auto-migrate.ts
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+LinkForge also includes a self-healing auto-migrator (`src/db/auto-migrate.ts`) that adds missing tables/columns on startup.
+
+### 5. Run the dev server
+```bash
+pnpm dev
+```
+Open [http://localhost:3000](http://localhost:3000), sign up at `/signup`, then visit `/dashboard`.
+
+### Try the main flow
+1. Sign up and claim your username/profile slug.
+2. `Dashboard → Links`: add links, switch layout/sizes, pin or schedule them, run **Check Links**.
+3. `Dashboard → Appearance`: customize theme, colors, avatar, SEO, custom CSS.
+4. `Dashboard → Media`: upload files/images, copy public links or QR codes.
+5. `Dashboard → Analytics`: view clicks/views, rollups, exports, DuckDB view.
+6. `Dashboard → Settings`: create API keys and webhooks, manage 2FA/passkeys.
+7. Visit `http://localhost:3000/<your-slug>` to see the public page.
+
+Full walkthrough with tips and troubleshooting: [`docs/usage.md`](docs/usage.md).
+
+---
+
+## 🧰 Available Scripts
+
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | Start Next.js dev server |
+| `pnpm build` | Production build |
+| `pnpm start` | Start production server |
+| `pnpm lint` | Run ESLint |
+| `pnpm typecheck` | TypeScript check (`tsc --noEmit`) |
+| `pnpm test` | Run Vitest unit suite (pure unit tests, no DB required) |
+| `pnpm test:watch` | Vitest watch mode |
+| `pnpm db:push` | Push Drizzle schema to PostgreSQL |
+| `pnpm db:push:turso` | Push schema to Turso/libSQL |
+| `pnpm db:push:d1` | Push schema to Cloudflare D1 |
+| `pnpm db:migrate` | Run `scripts/auto-migrate.ts` |
+| `pnpm cleanup:uploads` | Clean orphaned local uploads |
+| `pnpm deploy:vercel` | Deploy to Vercel (`vercel --prod`) |
+| `pnpm deploy:cloudflare` | Build & deploy with OpenNext Cloudflare |
+| `pnpm deploy:netlify` | Deploy to Netlify (`netlify deploy --prod`) |
 
 ---
 
 ## ⚙️ Configuration & Environment Variables
 
-```env
-# =============================================================================
-# 🔐 Authentication (Better Auth & Core)
-# =============================================================================
-BETTER_AUTH_SECRET="your-32-byte-secret-hex"
-BETTER_AUTH_URL="http://localhost:3000"
-AUTH_SECRET="your-32-byte-secret-hex"
+The complete annotated list lives in [`.env.example`](.env.example). Core groups:
 
-# =============================================================================
-# 🛡️ ALTCHA Proof-of-Work Bot Defense
-# =============================================================================
-ALTCHA_HMAC_KEY="your-altcha-hmac-secret"
+| Group | Key variables |
+|---|---|
+| **App** | `NEXT_PUBLIC_APP_URL`, `APP_DOMAIN`, `AUTH_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_PROVIDER` (`builtin` default, or external), `API_CORS_ORIGINS` |
+| **Database** | `DATABASE_PROVIDER` (`postgres`/`neon`/`supabase`/`turso`/`d1`), `DATABASE_URL`, `NEON_DATABASE_URL`, `POSTGRES_URL`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `D1` binding |
+| **Encryption** | `DB_ENCRYPTION_KEY`, `FILE_ENCRYPTION_KEY`, optional `B2_IS_PRIVATE` |
+| **Storage** | `STORAGE_PROVIDER`/`STORAGE_DRIVER` (`local`/`b2`/`r2`/`s3`/`minio`/`vercel-blob`), `UPLOAD_DIR`, `B2_*`, `R2_*`, `AWS_*`, `MINIO_*`, `BLOB_READ_WRITE_TOKEN`, `MAX_UPLOAD_BYTES`, `B2_PRESIGN_*_EXPIRY_SEC` |
+| **Bot defense & limits** | `ALTCHA_ENABLED`, `ALTCHA_HMAC_KEY`, `UPSTASH_REDIS_URL`, `UPSTASH_REDIS_TOKEN` |
+| **Mail** | `MAIL_PROVIDER` (`console`/`smtp`/`mailhog`), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `OTP_WEBHOOK_URL` |
+| **Analytics** | `ANALYTICS_RETENTION_DAYS`, `ANALYTICS_SALT` |
+| **Passkeys / OAuth** | `AUTH_RP_ID`, `AUTH_RP_NAME`, plus Google/GitHub/Discord OAuth credentials |
 
-# =============================================================================
-# 🗄️ Database Configuration
-# Options: postgres | neon | supabase | turso | d1
-# =============================================================================
-DATABASE_PROVIDER="postgres"
-DATABASE_URL="postgresql://postgres:password@127.0.0.1:5432/linkforge"
-
-# Neon Serverless PostgreSQL:
-# DATABASE_PROVIDER="neon"
-# NEON_DATABASE_URL="postgresql://user:pass@ep-sample.us-east-2.aws.neon.tech/neondb?sslmode=require"
-
-# Turso SQLite:
-# DATABASE_PROVIDER="turso"
-# TURSO_DATABASE_URL="libsql://your-db.turso.io"
-# TURSO_AUTH_TOKEN="your-turso-token"
-
-# =============================================================================
-# 📦 Object Storage Configuration
-# Options: local | b2 | r2 | s3 | minio | vercel-blob
-# =============================================================================
-STORAGE_PROVIDER="local"
-UPLOAD_DIR="./uploads"
-
-# Backblaze B2 (10 GB Free):
-# STORAGE_PROVIDER="b2"
-# B2_APPLICATION_KEY_ID="004..."
-# B2_APPLICATION_KEY="K004..."
-# B2_BUCKET_NAME="linkforge-assets"
-# B2_REGION="us-west-004"
-
-# Cloudflare R2 (Zero Egress):
-# STORAGE_PROVIDER="r2"
-# R2_ACCOUNT_ID="..."
-# R2_ACCESS_KEY_ID="..."
-# R2_SECRET_ACCESS_KEY="..."
-# R2_BUCKET="linkforge"
-```
+> Security note: production CSP removes `'unsafe-eval'`; only `'wasm-unsafe-eval'` remains for DuckDB WASM. `poweredByHeader` is disabled.
 
 ---
 
 ## 📋 Database Schema Reference (21 Tables)
 
-| # | Table Name | Purpose & Primary Responsibilities |
+| # | Table | Purpose |
 |---|---|---|
-| **1** | `users` | Primary user identity, role (`user`/`admin`), 2FA flag, account ban controls, encrypted PII. |
-| **2** | `sessions` | Active sessions, tokens, IP address, user-agent, active organization, impersonation audit. |
-| **3** | `accounts` | Better Auth OAuth links, provider accounts, and hashed credential pairs. |
-| **4** | `verifications` | One-time passwordless email and SMS verification tokens. |
-| **5** | `passkeys` | WebAuthn credentials (`credential_id`, `public_key`, `counter`, `transports`, `aaguid`). |
-| **6** | `two_factors` | Encrypted TOTP authenticator secrets, verified status, and recovery backup codes. |
-| **7** | `organizations` | Multi-tenant team workspaces (`name`, `slug`, `logo`, `metadata`). |
-| **8** | `members` | Organization memberships mapping users to workspace roles (`owner`, `admin`, `member`). |
-| **9** | `invitations` | Time-limited team invitations with role definitions and expiration timestamps. |
-| **10** | `profiles` | Bio page configuration, unique slug, theme, layout, SEO tags, custom domains. |
-| **11** | `links` | Bio cards & embeds, position, 12 types, pin state, active toggle, scheduling dates. |
-| **12** | `events` | High-throughput privacy-preserving views and clicks (salted SHA-256 IP hash, geo headers). |
-| **13** | `analytics_rollups` | Daily OLAP aggregate buckets (profile, date, device, country) — **98%+ DB space savings**. |
-| **14** | `subscribers` | Newsletter audience collected directly from creator bio profiles. |
-| **15** | `media_files` | Registered assets (PDFs, images, audio, video) with storage keys and public URLs. |
-| **16** | `upload_tickets` | Time-limited presigned upload tokens ensuring authenticated direct-to-cloud uploads. |
-| **17** | `webhooks` | Automated event delivery endpoints with HMAC-SHA256 signatures. |
-| **18** | `api_keys` | Developer REST access keys (prefix-indexed, hashed with SHA-256). |
-| **19** | `team_members` | Profile-level collaborators (`editor`, `analyst`). |
-| **20** | `mail_outbox` | Resilient local mail queue for asynchronous SMTP delivery. |
-| **21** | `password_reset_tokens` | Single-use, time-limited password recovery tokens. |
+| 1 | `users` | User identity, role, 2FA flag, bans, encrypted PII |
+| 2 | `sessions` | Active sessions, tokens, IP, user-agent, org/impersonation metadata |
+| 3 | `accounts` | OAuth provider links and credential pairs |
+| 4 | `verifications` | Email/SMS one-time verification tokens |
+| 5 | `passkeys` | WebAuthn credential IDs, public keys, counters, transports |
+| 6 | `two_factors` | Encrypted TOTP secrets and recovery codes |
+| 7 | `organizations` | Multi-tenant team workspaces |
+| 8 | `members` | Organization memberships and roles |
+| 9 | `invitations` | Time-limited team invitations |
+| 10 | `profiles` | Bio page config: slug, display name, bio, theme, layout, SEO, custom CSS, pixels |
+| 11 | `links` | Bio links/cards: type, size, position, badge, pin/spotlight, schedule, expiry |
+| 12 | `events` | Privacy-preserving views/clicks (hashed IP, device, country, referrer) |
+| 13 | `analytics_rollups` | Daily aggregate buckets (profile/date/device/country) |
+| 14 | `subscribers` | Newsletter subscribers collected from public profiles |
+| 15 | `media_files` | Registered assets with storage keys and URLs |
+| 16 | `upload_tickets` | Short-lived presigned upload tokens |
+| 17 | `webhooks` | Event endpoints with HMAC secrets |
+| 18 | `api_keys` | Hashed developer REST keys (prefix, last-used, revoked) |
+| 19 | `team_members` | Profile-level collaborators |
+| 20 | `mail_outbox` | Queued outbound mail/reset emails |
+| 21 | `password_reset_tokens` | Single-use password reset tokens |
+
+Details: [`docs/database.md`](docs/database.md).
 
 ---
 
-## 🌐 API Reference
+## 🌐 REST API Overview
 
-| Route | Method | Description |
+Two API surfaces are exposed:
+
+1. **Dashboard/session API** (`/api/*`) — cookie-authenticated routes used by the web app for profile, links, media, blog, webhooks, keys, analytics, files, etc.
+2. **Public REST API v1** (`/api/v1/*`) — Bearer API-key authenticated, CORS-enabled, rate-limited (60/min default; analytics 30/min).
+
+| Endpoint | Method | Description |
 |---|---|---|
-| `/api/auth/[...all]` | `GET`, `POST` | Better Auth catch-all endpoint (Passkeys, 2FA, Orgs, Sessions) |
-| `/api/auth/altcha` | `GET`, `POST` | ALTCHA challenge generation and Proof-of-Work validation |
-| `/api/profile` | `GET`, `PATCH` | Fetch and update authenticated creator profile |
-| `/api/links` | `GET`, `POST` | Fetch and create bio links |
-| `/api/links/[id]` | `PATCH`, `DELETE` | Update link properties, schedule, or remove link |
-| `/api/links/reorder` | `POST` | Update display order of links via drag-and-drop |
-| `/api/blog` | `GET`, `POST` | Retrieve author post manifest or publish post to object storage |
-| `/api/blog/[postSlug]` | `GET`, `DELETE` | Fetch post markdown body or delete post object |
-| `/api/media/presign` | `POST` | Generate authenticated S3 presigned upload ticket |
-| `/api/media/complete` | `POST` | Commit upload ticket with magic byte verification |
-| `/api/file/[...key]` | `GET` | Stream private storage assets with HTTP 206 Range seeking |
-| `/api/analytics` | `GET` | Retrieve aggregate analytics and device breakdowns |
-| `/api/analytics/duckdb`| `GET` | Stream raw event parquet batches for in-browser OLAP |
-| `/api/health` | `GET` | Unauthenticated system and database health check probe |
+| `/api/v1/profile` | `GET` | Get the API key owner's profile and link count |
+| `/api/v1/links` | `GET`, `POST` | List links (`?active=true\|false`) or create a link |
+| `/api/v1/links/[id]` | `GET`, `PATCH`, `DELETE` | Read, update, or delete a link owned by the key |
+| `/api/v1/analytics?days=7\|30\|90` | `GET` | Analytics summary for the profile |
+
+```bash
+curl -H "Authorization: Bearer lfk_<48-hex>" http://localhost:3000/api/v1/links
+```
+Full request/response schemas, error codes, pagination/rate-limit headers, and examples: [`docs/api.md`](docs/api.md).
+
+Other notable routes: `/api/health`, `/api/links/scrape`, `/api/links/health`, `/api/links/reorder`, `/api/media/presign`, `/api/media/complete`, `/api/file/[...key]`, `/api/blog`, `/api/analytics/export`, `/api/analytics/duckdb`, `/api/webhooks`, `/api/webhooks/test`, `/api/keys`, `/api/profile/export`, `/api/profile/import`, `/api/integrations/github`, `/api/integrations/feed`, `/api/subscribe`, `/api/auth/altcha`.
 
 ---
 
 ## ☁️ Multi-Cloud Deployment
 
-| Target | Recommended Setup | Commands |
+| Target | Recommended Setup | Command |
 |---|---|---|
-| **Vercel** | Neon Postgres + Backblaze B2 | `vercel --prod` |
-| **Cloudflare Pages** | Cloudflare D1 + Cloudflare R2 | `npx opennextjs-cloudflare build && npx wrangler pages deploy` |
-| **Netlify** | Neon Postgres + Backblaze B2 | `netlify deploy --prod` |
-| **Railway** | Managed Postgres + S3 | Connect GitHub repo in Railway UI |
-| **Render** | Managed Postgres + S3 | Connect GitHub repo in Render UI |
-| **Docker** | Self-Hosted Compose | `docker compose up -d` |
+| **Vercel** | Neon Postgres + Backblaze B2/R2 | `pnpm deploy:vercel` |
+| **Cloudflare** | Cloudflare D1 + R2 (OpenNext) | `pnpm deploy:cloudflare` |
+| **Netlify** | Neon Postgres + B2/R2 | `pnpm deploy:netlify` |
+| **Railway / Render** | Managed Postgres + S3 | Connect GitHub repo in dashboard |
+| **Docker** | Self-hosted Compose | `docker compose up -d` |
+
+Environment-specific walkthroughs: [`docs/deployment.md`](docs/deployment.md) and [`docs/production.md`](docs/production.md).
 
 ---
 
 ## 📚 Documentation Index
 
-For in-depth architectural guides, refer to the [`docs/`](docs/) directory:
+All docs live in [`docs/`](docs/README.md) (hub) and in the in-app interactive docs at `/docs`.
 
-* [**Authentication & Passkeys**](docs/auth.md) — Better Auth, WebAuthn, TOTP 2FA, and multi-tenant organizations.
-* [**Database Architecture**](docs/database.md) — 21-table schema, multi-dialect Drizzle setup, and auto-migration.
-* [**Storage Providers**](docs/storage.md) — Universal S3 adapter for Backblaze B2, Cloudflare R2, AWS S3, and MinIO.
-* [**Media & Upload Engine**](docs/media.md) — Presigned tickets, magic byte verification, and stream proxy.
-* [**Security Model**](docs/security.md) — ALTCHA PoW, dual-bucket rate limits, constant-time defenses, and encryption.
-* [**Serverless Daily Blog**](docs/daily-blog-b2.md) — Dual manifest auto-healing, S3 blog storage, and live markdown studio.
-* [**Creator Monetization**](docs/superprofile-monetization.md) — Courses, 1:1 mentorship calls, downloads, and direct payments.
-* [**Multi-Cloud Deployment**](docs/deployment.md) — Step-by-step guides for Vercel, Cloudflare, Netlify, Railway, and Docker.
-* [**Troubleshooting & Error Guide**](docs/troubleshooting.md) — Exhaustive 1-minute solutions for database migrations, DNS MX checks, CSRF, ALTCHA, and Webhook/Google Apps Script errors.
-* [**Production Readiness**](docs/production.md) — Operational checklist, automated backups, and health monitoring.
+**New / core guides**
+- [**Docs Hub**](docs/README.md) — map of every document, recommended reading order, and where to look for each task.
+- [**Usage Guide**](docs/usage.md) — end-to-end walkthrough of signup, dashboard, link editor, appearance, media, analytics, blog, store, API keys, webhooks, health checker, and public pages.
+- [**REST API Reference**](docs/api.md) — public v1 endpoints, auth, CORS, rate limits, payloads, webhooks, errors, and `curl` examples.
+- [**Architecture**](docs/architecture.md) — layers, directory map, request lifecycle, analytics pipeline, storage, auth, and security design.
+- [**Contributing**](docs/contributing.md) — local workflow with pnpm, coding conventions, DB migrations, tests, commit/PR checklist.
+
+**Deep-dive docs**
+- [**Authentication & Passkeys**](docs/auth.md) — Better Auth, WebAuthn, TOTP 2FA, OTP, organizations, external providers.
+- [**Database Architecture**](docs/database.md) — 21-table schema, multi-dialect Drizzle setup, auto-migration.
+- [**Storage Providers**](docs/storage.md) — local, Backblaze B2, Cloudflare R2, AWS S3, MinIO, Vercel Blob.
+- [**Media & Upload Engine**](docs/media.md) — presigned tickets, magic-byte verification, stream proxy.
+- [**Security Model**](docs/security.md) — ALTCHA PoW, rate limits, encryption, CSP, sanitizers, SSRF, webhooks.
+- [**Serverless Daily Blog**](docs/daily-blog-b2.md) — dual manifest auto-healing and S3 blog storage.
+- [**Creator Monetization**](docs/superprofile-monetization.md) — courses, mentorship, downloads, direct payments.
+- [**Multi-Cloud Deployment**](docs/deployment.md) — Vercel, Cloudflare, Netlify, Railway, Render, Docker.
+- [**Production Readiness**](docs/production.md) — operational checklist, backups, health monitoring.
+- [**Troubleshooting**](docs/troubleshooting.md) — fixes for database, auth, webhook, deployment, storage, and rate-limit errors.
+- Historical planning docs: [`NEXT-PATCH-PRD.md`](docs/NEXT-PATCH-PRD.md), [`NEXT-PATCH-TODO.md`](docs/NEXT-PATCH-TODO.md) (archival; some checkboxes are stale).
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please read [`docs/contributing.md`](docs/contributing.md) before opening a PR. Run before submitting:
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm lint
+```
 
 ---
 
 ## 📄 License
 
-LinkForge is licensed under the [MIT License](LICENSE).  
-Contributions and pull requests are welcome!
+LinkForge is licensed under the [MIT License](LICENSE).

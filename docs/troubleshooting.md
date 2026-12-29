@@ -22,14 +22,14 @@ This exhaustive guide catalogs every potential setup, deployment, database, auth
   1. LinkForge has built-in auto-migration on every request (`autoMigrate()`). Trigger it automatically by visiting any page.
   2. Or run manually in your terminal:
      ```bash
-     npm run db:push
+     pnpm db:push
      # For Turso / SQLite:
-     npm run db:push:turso
+     pnpm db:push:turso
      ```
 
 ### ❌ Error: `column "meta_pixel_id" does not exist` (React Minified Error #441)
 - **Cause**: Existing database created before the monetization patch was missing newly added columns.
-- **Fix**: LinkForge includes a self-healing engine in `src/db/auto-migrate.ts` that detects missing columns and issues safe non-destructive `ALTER TABLE "profiles" ADD COLUMN IF NOT EXISTS ...` commands automatically on startup. If running self-hosted, re-run `npm run db:push`.
+- **Fix**: LinkForge includes a self-healing engine in `src/db/auto-migrate.ts` that detects missing columns and issues safe non-destructive `ALTER TABLE "profiles" ADD COLUMN IF NOT EXISTS ...` commands automatically on startup. If running self-hosted, re-run `pnpm db:push`.
 
 ### ❌ Error: `Neon connection timeout / terminating connection due to administrator command`
 - **Cause**: Neon serverless Postgres suspends compute after 5 minutes of inactivity (Scale to Zero). Connecting without connection pooling causes slow cold-starts.

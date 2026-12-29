@@ -1,74 +1,76 @@
 // 🌐 /api/v1/links — third-party REST API
-// GET: active links list | POST: naya link create (Bearer lfk_... key se)
-import { asc, eq, max } from "drizzle-orm";
+// GET: links list (?active=true|false) | POST: naya link create (Bearer lfk_... key se)
+import { and, asc, eq, max } from "drizzle-orm";
 import { db } from "@/db";
 import { links } from "@/db/schema";
-import { authenticateApiKey, v1CorsHeaders, v1Options } from "@/lib/api-key-auth";
+import { guardV1 } from "@/lib/api-key-auth";
+import { serializeV1Link, v1Options } from "@/lib/api-v1";
 import { json, parseOrThrow } from "@/lib/api";
-import { rateLimit } from "@/lib/rate-limit";
+import { toNullableDate } from "@/lib/link-patch";
 import { linkCreateSchema } from "@/lib/validations";
 
-export const OPTIONS = () => v1Options();
-
-async function guard(req: Request) {
-  const ctx = await authenticateApiKey(req);
-  if (!ctx) return { error: json({ error: "Invalid or missing API key" }, { status: 401, headers: v1CorsHeaders() }) };
-  const rl = await rateLimit(`v1:${ctx.apiKey.prefix}`, 60);
-  if (!rl.success) return { error: json({ error: "Rate limited" }, { status: 429, headers: v1CorsHeaders() }) };
-  return { ctx };
-}
+export const OPTIONS = (req: Request) => v1Options(req);
 
 export const GET = async (req: Request) => {
-  const { ctx, error } = await guard(req);
-  if (error) return error;
+  const g = await guardV1(req);
+  if ("error" in g) return g.error;
+
+  const activeParam = new URL(req.url).searchParams.get("active");
+  const conditions = [eq(links.profileId, g.ctx.profile.id)];
+  if (activeParam === "true") conditions.push(eq(links.isActive, true));
+  else if (activeParam === "false") conditions.push(eq(links.isActive, false));
+
   const rows = await db
     .select()
     .from(links)
-    .where(eq(links.profileId, ctx.profile.id))
+    .where(and(...conditions))
     .orderBy(asc(links.position));
+
   return json(
-    {
-      links: rows.map((l) => ({
-        id: l.id,
-        title: l.title,
-        url: l.url,
-        description: l.description,
-        type: l.type,
-        size: l.size,
-        position: l.position,
-        isActive: l.isActive,
-      })),
-    },
-    { headers: v1CorsHeaders() },
+    { links: rows.map(serializeV1Link) },
+    { headers: g.headers },
   );
 };
 
 export const POST = async (req: Request) => {
-  const { ctx, error } = await guard(req);
-  if (error) return error;
+  const g = await guardV1(req);
+  if ("error" in g) return g.error;
+
   let input;
   try {
     input = parseOrThrow(linkCreateSchema, await req.json().catch(() => ({})));
   } catch {
-    return json({ error: "Invalid link payload" }, { status: 400, headers: v1CorsHeaders() });
+    return json(
+      { error: "Invalid link payload" },
+      { status: 400, headers: g.headers },
+    );
   }
+
   const [agg] = await db
     .select({ max: max(links.position) })
     .from(links)
-    .where(eq(links.profileId, ctx.profile.id));
+    .where(eq(links.profileId, g.ctx.profile.id));
+
   const [created] = await db
     .insert(links)
     .values({
       id: crypto.randomUUID(),
-      profileId: ctx.profile.id,
+      profileId: g.ctx.profile.id,
       title: input.title,
       url: input.url,
       description: input.description ?? "",
       icon: input.icon ?? "link",
       type: input.type ?? "link",
       size: input.size ?? "standard",
+      badge: input.badge ?? null,
+      thumbnailUrl: input.thumbnailUrl ?? null,
+      isPinned: input.isPinned ?? false,
+      isSpotlight: input.isSpotlight ?? false,
+      scheduledAt: toNullableDate(input.scheduledAt) ?? null,
+      expiresAt: toNullableDate(input.expiresAt) ?? null,
       position: (agg?.max ?? -1) + 1,
     })
     .returning();
-  return json({ link: created }, { status: 201, headers: v1CorsHeaders() });
+
+  return json({ link: serializeV1Link(created) }, { status: 201, headers: g.headers });
 };

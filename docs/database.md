@@ -85,7 +85,7 @@ TURSO_AUTH_TOKEN="your-turso-jwt-auth-token"
 ### 5. Cloudflare D1 (`d1`)
 Recommended when deploying directly to Cloudflare Pages.
 
-1. Create your D1 database: `npx wrangler d1 create linkforge-db`
+1. Create your D1 database: `pnpm exec wrangler d1 create linkforge-db`
 2. Configure `wrangler.toml`:
 ```toml
 [[d1_databases]]

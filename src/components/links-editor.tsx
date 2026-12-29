@@ -74,6 +74,7 @@ import { IconPicker } from "@/components/icon-picker";
 import { PhonePreview } from "@/components/phone-preview";
 import { Button, Dialog, Field, Input, Select, Switch, Textarea, cn } from "@/components/ui";
 import { nameWithoutExtension } from "@/lib/media";
+import type { LinkHealthResult } from "@/lib/link-check";
 import { LINK_SIZES, LINK_TYPES } from "@/lib/validations";
 
 const SIZE_LABELS: Record<string, string> = {
@@ -173,6 +174,7 @@ function SortableLinkRow({
   onZoomImage,
   onFetchOg,
   isFetchingOg,
+  health,
 }: {
   link: Link & { clickCount?: number; clicks?: number };
   onEdit: () => void;
@@ -184,6 +186,7 @@ function SortableLinkRow({
   onZoomImage: (url: string, title: string) => void;
   onFetchOg?: () => void;
   isFetchingOg?: boolean;
+  health?: LinkHealthResult | null;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: link.id });
@@ -285,6 +288,38 @@ function SortableLinkRow({
             <Flame className="h-3 w-3 text-orange-400 fill-orange-400" />
             <span>{clickCount} {clickCount === 1 ? "click" : "clicks"}</span>
           </span>
+          {/* Link Health Status Badge */}
+          {health && (
+            <span
+              className={cn(
+                "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold border flex items-center gap-1",
+                health.status === "ok" &&
+                  "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+                health.status === "redirect" &&
+                  "bg-sky-500/15 text-sky-300 border-sky-500/30",
+                health.status === "broken" &&
+                  "bg-red-500/15 text-red-300 border-red-500/30",
+                (health.status === "blocked" ||
+                  health.status === "timeout" ||
+                  health.status === "error") &&
+                  "bg-amber-500/15 text-amber-300 border-amber-500/30",
+              )}
+              title={
+                health.error ??
+                (health.httpStatus
+                  ? `HTTP ${health.httpStatus}${health.finalUrl ? ` → ${health.finalUrl}` : ""}`
+                  : undefined)
+              }
+            >
+              {health.status === "ok" && "Healthy"}
+              {health.status === "redirect" && "Redirects"}
+              {health.status === "broken" &&
+                `Broken${health.httpStatus ? ` (${health.httpStatus})` : ""}`}
+              {health.status === "timeout" && "Timeout"}
+              {health.status === "blocked" && "Blocked"}
+              {health.status === "error" && "Unreachable"}
+            </span>
+          )}
           {/* Scheduling & Expiry Status */}
           {link.scheduledAt && new Date(link.scheduledAt) > new Date() && (
             <span className="shrink-0 rounded-md bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-medium text-blue-300 border border-blue-500/30 flex items-center gap-1">
@@ -445,6 +480,10 @@ export function LinksEditor({
   const [scraping, setScraping] = useState(false);
   const [fetchingLinkIds, setFetchingLinkIds] = useState<Set<string>>(new Set());
 
+  // Broken-link health checker state
+  const [healthMap, setHealthMap] = useState<Record<string, LinkHealthResult>>({});
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -536,6 +575,36 @@ export function LinksEditor({
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: string };
     if (!res.ok) throw new Error(data.error ?? "Request failed");
     return data;
+  }
+
+  async function runHealthCheck() {
+    const targets = links.filter((l) => /^https?:\/\//i.test(l.url));
+    if (targets.length === 0) {
+      toast.info("No web links to check (mailto, tel, and UPI links are skipped)");
+      return;
+    }
+    setCheckingHealth(true);
+    try {
+      const data = await api("/api/links/health", {
+        method: "POST",
+        body: JSON.stringify({ ids: targets.map((l) => l.id) }),
+      });
+      const results = (data.results ?? []) as LinkHealthResult[];
+      const next: Record<string, LinkHealthResult> = {};
+      for (const r of results) if (r.id) next[r.id] = r;
+      setHealthMap(next);
+      const healthy = results.filter((r) => r.status === "ok" || r.status === "redirect").length;
+      const broken = results.length - healthy;
+      if (broken > 0) {
+        toast.warning(`${healthy} link${healthy === 1 ? "" : "s"} healthy · ${broken} need attention`);
+      } else {
+        toast.success(`All ${healthy} checked link${healthy === 1 ? "" : "s"} look healthy!`);
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setCheckingHealth(false);
+    }
   }
 
   // QR Code canvas rendering
@@ -743,6 +812,12 @@ export function LinksEditor({
           body: JSON.stringify(payload),
         });
         setLinks((prev) => prev.map((l) => (l.id === editing.id ? (link as Link) : l)));
+        setHealthMap((prev) => {
+          if (!(editing.id in prev)) return prev;
+          const next = { ...prev };
+          delete next[editing.id];
+          return next;
+        });
         toast.success("Link updated successfully");
       } else {
         const { link } = await api("/api/links", {
@@ -855,9 +930,24 @@ export function LinksEditor({
                 Drag cards to reorder · Supports rich media, documents, and 0% fee UPI payments
               </p>
             </div>
-            <Button onClick={() => openCreate()}>
-              <Plus className="h-4 w-4" /> Add Link
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                onClick={runHealthCheck}
+                disabled={checkingHealth || links.length === 0}
+                title="Check all web links for broken URLs or redirects"
+              >
+                {checkingHealth ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+                {checkingHealth ? "Checking..." : "Check Links"}
+              </Button>
+              <Button onClick={() => openCreate()}>
+                <Plus className="h-4 w-4" /> Add Link
+              </Button>
+            </div>
           </div>
 
           {/* Quick Category Presets Bar */}
@@ -992,6 +1082,7 @@ export function LinksEditor({
                       onZoomImage={(url, title) => setZoomImage({ url, title })}
                       onFetchOg={() => fetchOgForExistingLink(link)}
                       isFetchingOg={fetchingLinkIds.has(link.id)}
+                      health={healthMap[link.id] ?? null}
                     />
                   ))}
                 </div>

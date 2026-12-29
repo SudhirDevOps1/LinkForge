@@ -2,38 +2,36 @@
 import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { links } from "@/db/schema";
-import { authenticateApiKey, v1CorsHeaders, v1Options } from "@/lib/api-key-auth";
+import { guardV1 } from "@/lib/api-key-auth";
+import { v1Options } from "@/lib/api-v1";
 import { json } from "@/lib/api";
-import { rateLimit } from "@/lib/rate-limit";
 
-export const OPTIONS = () => v1Options();
+export const OPTIONS = (req: Request) => v1Options(req);
 
 export const GET = async (req: Request) => {
-  const ctx = await authenticateApiKey(req);
-  if (!ctx) {
-    return json({ error: "Invalid or missing API key" }, { status: 401, headers: v1CorsHeaders() });
-  }
-  const rl = await rateLimit(`v1:${ctx.apiKey.prefix}`, 60);
-  if (!rl.success) {
-    return json({ error: "Rate limited" }, { status: 429, headers: v1CorsHeaders() });
-  }
+  const g = await guardV1(req);
+  if ("error" in g) return g.error;
+
   const [linkCount] = await db
     .select({ count: count() })
     .from(links)
-    .where(eq(links.profileId, ctx.profile.id));
+    .where(eq(links.profileId, g.ctx.profile.id));
+
   return json(
     {
       profile: {
-        slug: ctx.profile.slug,
-        displayName: ctx.profile.displayName,
-        bio: ctx.profile.bio,
-        avatarUrl: ctx.profile.avatarUrl,
-        theme: ctx.profile.theme,
-        layout: ctx.profile.layout,
-        isPublished: ctx.profile.isPublished,
+        slug: g.ctx.profile.slug,
+        displayName: g.ctx.profile.displayName,
+        bio: g.ctx.profile.bio,
+        avatarUrl: g.ctx.profile.avatarUrl,
+        theme: g.ctx.profile.theme,
+        layout: g.ctx.profile.layout,
+        seoTitle: g.ctx.profile.seoTitle,
+        seoDescription: g.ctx.profile.seoDescription,
+        isPublished: g.ctx.profile.isPublished,
         linkCount: linkCount?.count ?? 0,
       },
     },
-    { headers: v1CorsHeaders() },
+    { headers: g.headers },
   );
 };

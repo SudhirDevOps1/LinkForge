@@ -32,15 +32,16 @@ LinkForge is engineered to run seamlessly across any cloud platform with zero co
 
 ```bash
 # Or deploy via Vercel CLI:
-npm i -g vercel
+pnpm add -g vercel
 vercel --prod
+# or: pnpm deploy:vercel
 ```
 
 ### 2. Cloudflare Pages (Recommended for D1 + R2)
 
 1. Ensure `@opennextjs/cloudflare` and `wrangler` are available:
 ```bash
-npm i -D @opennextjs/cloudflare wrangler
+pnpm add -D @opennextjs/cloudflare wrangler
 ```
 2. In `wrangler.toml`, ensure the D1 database binding is specified:
 ```toml
@@ -51,18 +52,20 @@ database_id = "your-database-id"
 ```
 3. Build and deploy:
 ```bash
-npx opennextjs-cloudflare build
-npx wrangler pages deploy
+pnpm exec opennextjs-cloudflare build
+pnpm exec wrangler pages deploy
+# or simply: pnpm deploy:cloudflare
 ```
 
 ### 3. Netlify
 
 Netlify configuration is pre-configured via `netlify.toml`:
 ```bash
-npm i -g netlify-cli
+pnpm add -g netlify-cli
 netlify login
 netlify init
 netlify deploy --prod
+# or: pnpm deploy:netlify
 ```
 
 ### 4. Railway

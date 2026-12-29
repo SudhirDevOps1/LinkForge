@@ -933,7 +933,7 @@ npx wrangler d1 create linkforge-db`}
                   <FileCode className="h-4 w-4" /> 6. Strict CSP & Stored XSS Cleansing
                 </div>
                 <p className="text-xs text-zinc-400">
-                  Strict Content-Security-Policy headers in next.config.ts forbid unsafe eval/scripts. Custom CSS and bio descriptions pass through sanitizeText() and sanitizeCss() stripping javascript: URIs.
+                  Strict Content-Security-Policy headers in next.config.ts allow only self-hosted scripts (plus Cloudflare Turnstile &amp; jsDelivr), set object-src &apos;none&apos;, and drop &apos;unsafe-eval&apos; in production (&apos;wasm-unsafe-eval&apos; only for in-browser DuckDB; &apos;unsafe-eval&apos; stays dev-only for HMR). Custom CSS and bio descriptions pass through multi-pass sanitizeText() and sanitizeCss() that strip scripts, event handlers, javascript:/vbscript:/data:text/html URIs, @import, expression(), -moz-binding and behavior.
                 </p>
               </div>
             </div>

@@ -5,7 +5,10 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { apiKeys, profiles, users, type ApiKey, type Profile, type User } from "@/db/schema";
+import { json } from "@/lib/api";
+import { v1CorsHeaders } from "@/lib/api-v1";
 import { sha256Hex } from "@/lib/crypto";
+import { rateLimit } from "@/lib/rate-limit";
 
 export interface ApiKeyContext {
   user: User;
@@ -44,18 +47,51 @@ export async function authenticateApiKey(req: Request): Promise<ApiKeyContext | 
   return { user, profile, apiKey: key };
 }
 
-/** CORS headers for the public v1 API (API_CORS_ORIGINS=domain1,domain2) */
-export function v1CorsHeaders(extra?: Record<string, string>) {
-  const origins = process.env.API_CORS_ORIGINS?.trim() || "*";
-  return {
-    "Access-Control-Allow-Origin": origins,
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Max-Age": "86400",
-    ...extra,
-  };
-}
+export type V1GuardResult =
+  | { ctx: ApiKeyContext; headers: Record<string, string> }
+  | { error: Response };
 
-export function v1Options() {
-  return new Response(null, { status: 204, headers: v1CorsHeaders() });
+/**
+ * Authenticate + rate-limit a public API v1 request.
+ * Adds standard X-RateLimit-* headers on success and Retry-After on 429.
+ */
+export async function guardV1(
+  req: Request,
+  opts?: { limit?: number },
+): Promise<V1GuardResult> {
+  const origin = req.headers.get("origin");
+  const ctx = await authenticateApiKey(req);
+  if (!ctx) {
+    return {
+      error: json(
+        { error: "Invalid or missing API key" },
+        { status: 401, headers: v1CorsHeaders(undefined, origin) },
+      ),
+    };
+  }
+
+  const limit = opts?.limit ?? 60;
+  const rl = await rateLimit(`v1:${ctx.apiKey.prefix}`, limit);
+  const headers = v1CorsHeaders(
+    {
+      "X-RateLimit-Limit": String(limit),
+      "X-RateLimit-Remaining": String(Math.max(0, rl.remaining)),
+      "X-RateLimit-Reset": String(Math.ceil(rl.resetAt / 1000)),
+    },
+    origin,
+  );
+
+  if (!rl.success) {
+    return {
+      error: json(
+        { error: "Rate limited", retryAfter: rl.retryAfterSeconds },
+        {
+          status: 429,
+          headers: { ...headers, "Retry-After": String(rl.retryAfterSeconds) },
+        },
+      ),
+    };
+  }
+
+  return { ctx, headers };
 }

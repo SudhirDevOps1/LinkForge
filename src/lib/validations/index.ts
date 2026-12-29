@@ -4,30 +4,57 @@
 import { z } from "zod";
 
 // ---- Security & Sanitization Helpers ----------------------------------------
+const DANGEROUS_BLOCK_TAGS =
+  /<\s*(script|style|iframe|object|embed|svg|math|template|noscript)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
+const DANGEROUS_TAGS =
+  /<\s*\/?\s*(script|style|iframe|object|embed|svg|math|template|noscript|link|meta|base|form)\b[^>]*>/gi;
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+
 /**
- * Strips script tags, javascript: pseudo-protocols, and inline event handlers (onerror=, onload=)
- * to prevent Stored Cross-Site Scripting (XSS).
+ * Strips dangerous markup, pseudo-protocols, and inline event handlers to
+ * prevent Stored XSS. Runs multiple passes so nested/obfuscated payloads
+ * (e.g. `<scr<script>ipt>`, `java\tscript:`) cannot survive one pass.
  */
 export function sanitizeText(str?: string | null): string {
   if (!str || typeof str !== "string") return "";
-  return str
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/javascript\s*:/gi, "")
-    .replace(/\bon\w+\s*=/gi, "")
-    .trim();
+  let out = str;
+  for (let i = 0; i < 5; i++) {
+    const next = out
+      .replace(DANGEROUS_BLOCK_TAGS, "")
+      .replace(DANGEROUS_TAGS, "")
+      .replace(CONTROL_CHARS, "")
+      .replace(/\b(?:java|vb)\s*script\s*:/gi, "")
+      .replace(/data\s*:\s*text\/html/gi, "")
+      .replace(/\bon[a-z]+\s*=/gi, "");
+    if (next === out) break;
+    out = next;
+  }
+  return out.trim();
 }
 
 /**
- * Strips dangerous CSS patterns: @import, javascript:, expression(), and unclosed tags.
+ * Strips dangerous CSS constructs: @import/@charset, javascript:/vbscript:,
+ * expression(), -moz-binding, behavior:, data:text/html URLs, and closing
+ * style tags. Multi-pass to defeat simple obfuscation.
  */
 export function sanitizeCss(css?: string | null): string {
   if (!css || typeof css !== "string") return "";
-  return css
-    .replace(/@import\b[^;]*;/gi, "")
-    .replace(/javascript\s*:/gi, "")
-    .replace(/expression\s*\([^)]*\)/gi, "")
-    .replace(/<\/style>/gi, "")
-    .trim();
+  let out = css;
+  for (let i = 0; i < 5; i++) {
+    const next = out
+      .replace(/@import\b[\s\S]*?(?:;|$)/gi, "")
+      .replace(/@charset\b[\s\S]*?(?:;|$)/gi, "")
+      .replace(/-moz-binding\s*:/gi, "")
+      .replace(/(^|[;{])\s*behavior\s*:/gi, "$1")
+      .replace(/expression\s*\(/gi, "(")
+      .replace(/\b(?:java|vb)\s*script\s*:/gi, "")
+      .replace(/url\s*\(\s*["']?\s*data\s*:\s*text\/html/gi, "url(")
+      .replace(/<\/\s*style/gi, "")
+      .replace(/\0/g, "");
+    if (next === out) break;
+    out = next;
+  }
+  return out.trim();
 }
 
 // ---- Shared primitives ------------------------------------------------------

@@ -76,7 +76,25 @@ LinkForge enforces modern HTTP security headers across all routes (`next.config.
 ```http
 X-Content-Type-Options: nosniff
 X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
 Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 ```
+
+`next.config.ts` also disables the `X-Powered-By` header (`poweredByHeader: false`) and sets a strict Content-Security-Policy:
+
+- `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`.
+- `script-src` allows only `'self'`, inline bootstrapping (Next.js hydration), Cloudflare Turnstile and jsDelivr. In **production** `'unsafe-eval'` is removed and only `'wasm-unsafe-eval'` is allowed (for in-browser DuckDB); `'unsafe-eval'` is included **only** in development for Turbopack HMR.
+- `worker-src 'self' blob:` covers bundled workers, `connect-src 'self' https: wss:` covers API/OAuth/websocket traffic.
+
+### 🧹 Multi-Pass Input Sanitizers
+
+`sanitizeText()` and `sanitizeCss()` (in `src/lib/validations/index.ts`, plus `sanitizeCss()` in `src/lib/design.ts`) run up to 5 passes so nested/obfuscated payloads cannot survive a single replacement:
+
+| Helper | Strips |
+|---|---|
+| `sanitizeText()` | `<script>`/`<style>`/`<iframe>`/`<svg>`/`<object>`/`<embed>`/`<math>`/`<template>` blocks & tags, `link`/`meta`/`base`/`form` tags, control characters, `java(vb)script:` pseudo-protocols, `data:text/html`, `on*=` event handlers |
+| `sanitizeCss()` | `@import` / `@charset`, `-moz-binding`, IE `behavior:`, `expression()`, `javascript:`/`vbscript:`, `url(data:text/html...)`, closing `</style`, NUL bytes (design helper caps at 4000 chars) |
+
+Covered by `tests/sanitize.test.ts` (stored-XSS and CSS-injection payloads).

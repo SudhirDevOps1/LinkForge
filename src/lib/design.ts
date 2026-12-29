@@ -166,13 +166,25 @@ function isValidBackground(v: unknown): v is string {
   );
 }
 
-/** Strip dangerous CSS constructs from custom CSS injection. */
+/** Strip dangerous CSS constructs from custom CSS injection (multi-pass). */
 export function sanitizeCss(raw: string): string {
-  return raw
-    .replace(/@import\b[^;]*/gi, "/* @import removed */")
-    .replace(/url\s*\(\s*["']?\s*javascript:/gi, "url(invalid:")
-    .replace(/expression\s*\(/gi, "expression_removed(")
-    .slice(0, 4000);
+  if (typeof raw !== "string") return "";
+  let out = raw;
+  for (let i = 0; i < 5; i++) {
+    const next = out
+      .replace(/@import\b[^;]*;?/gi, "")
+      .replace(/@charset\b[^;]*;?/gi, "")
+      .replace(/-moz-binding\s*:/gi, "")
+      .replace(/(^|[;{])\s*behavior\s*:/gi, "$1")
+      .replace(/expression\s*\(/gi, "(")
+      .replace(/\b(?:java|vb)\s*script\s*:/gi, "")
+      .replace(/url\s*\(\s*["']?\s*data\s*:\s*text\/html/gi, "url(")
+      .replace(/<\/\s*style/gi, "")
+      .replace(/\0/g, "");
+    if (next === out) break;
+    out = next;
+  }
+  return out.trim().slice(0, 4000);
 }
 
 /** Sanitize extra body class names — only alphanumeric, dashes, underscores, spaces. */

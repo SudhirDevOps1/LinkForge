@@ -5,9 +5,20 @@ import type { NextConfig } from "next";
 // Railway / Render / Docker). Helmet-style security headers har route par.
 // =============================================================================
 
+// Dev needs 'unsafe-eval' for Turbopack HMR; production swaps it for
+// 'wasm-unsafe-eval' only (DuckDB/WebAssembly) — no arbitrary eval in prod.
+const isDev = process.env.NODE_ENV !== "production";
+const scriptSrc = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(isDev ? ["'unsafe-eval'"] : ["'wasm-unsafe-eval'"]),
+  "https://challenges.cloudflare.com",
+  "https://cdn.jsdelivr.net",
+].join(" ");
+
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline' https://challenges.cloudflare.com https://cdn.jsdelivr.net;
+  script-src ${scriptSrc};
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   img-src 'self' blob: data: https:;
   font-src 'self' https://fonts.gstatic.com data:;
@@ -16,6 +27,7 @@ const cspHeader = `
   form-action 'self';
   frame-src 'self' https://calendly.com https://cal.com https://www.youtube.com https://open.spotify.com https://challenges.cloudflare.com https:;
   frame-ancestors 'self';
+  worker-src 'self' blob:;
   connect-src 'self' https: wss:;
 `.replace(/\s{2,}/g, " ").trim();
 
@@ -23,6 +35,7 @@ const securityHeaders = [
   { key: "Content-Security-Policy", value: cspHeader },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
@@ -36,6 +49,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Vercel apni file-tracing khud karta hai (standalone + Turbopack par uska
   // onBuildComplete `next-server.js.nft.json` dhoondhta reh jata hai) — isliye
   // Vercel builds par standalone OFF. Dockerfile `.next/standalone` copy karta
