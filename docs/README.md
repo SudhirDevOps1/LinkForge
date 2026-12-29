@@ -1,3 +1,9 @@
+<div align="center">
+  <img src="../public/docs-banner.svg" alt="LinkForge Documentation Hub" width="100%" />
+</div>
+
+<br/>
+
 # 📚 LinkForge Documentation Hub
 
 Welcome to the LinkForge documentation. Start here to find the right guide for your task.
@@ -83,11 +89,13 @@ These are kept for context and may contain stale checkboxes or pre-pnpm commands
 | Styling | Tailwind CSS 4 |
 | Database | Drizzle ORM 0.45 · PostgreSQL / Neon / Supabase / Turso (libSQL) / Cloudflare D1 |
 | Storage | local · b2 · r2 · s3 · minio · vercel-blob |
-| Public routes | `/[slug]`, `/[slug]/blog`, `/[slug]/blog/[postSlug]`, `/[slug]/mediakit`, `/_domain` |
+| Public routes | `/[slug]`, `/[slug]/blog`, `/[slug]/blog/[postSlug]`, `/[slug]/mediakit`, `/s/[code]`, `/_domain` |
 | Dashboard routes | `/dashboard`, `/dashboard/links`, `/dashboard/appearance`, `/dashboard/media`, `/dashboard/analytics`, `/dashboard/blog`, `/dashboard/store`, `/dashboard/subscribers`, `/dashboard/integrations`, `/dashboard/settings` |
 | Auth routes | `/login`, `/signup`, `/forgot-password`, `/reset-password` |
+| Cron & Maintenance | `GET/POST /api/cron/webhooks`, `GET/POST /api/cron/cleanup` (`Bearer CRON_SECRET`) |
 | Health probe | `GET /api/health` |
-| Tests | `pnpm test` (Vitest, 12 files / 179 tests, pure unit — no database or network required) |
+| Tests | `pnpm test` (Vitest, 15 files / 201 tests, pure unit — no database or network required) |
+| Database schema | 25 tables (`+ coupons`, `orders`, `webhook_deliveries`, `broadcasts`, auto-migrated) |
 | Package manager | `pnpm` only |
 
 ---

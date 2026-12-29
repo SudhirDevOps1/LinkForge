@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="lf512-bg" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="0.52" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="lf512-edge" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lf512-sheen" cx="0.25" cy="0.15" r="0.72">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="13.5" fill="url(#lf512-bg)"/>
+  <rect x="2" y="2" width="44" height="44" rx="13.5" fill="url(#lf512-sheen)"/>
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="12.75" stroke="url(#lf512-edge)" stroke-width="1.5"/>
+  <g stroke="#ffffff" stroke-width="3.35" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="rotate(-45 23 25)">
+    <rect x="8.5" y="19.5" width="15.5" height="11" rx="5.5"/>
+    <rect x="24" y="19.5" width="15.5" height="11" rx="5.5"/>
+  </g>
+  <path d="M35.6 8.2l1.35 3.35 3.35 1.35-3.35 1.35-1.35 3.35-1.35-3.35-3.35-1.35 3.35-1.35z" fill="#ffffff" fill-opacity="0.96"/>
+</svg>

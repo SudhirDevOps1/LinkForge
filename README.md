@@ -308,7 +308,12 @@ curl -H "Authorization: Bearer lfk_<48-hex>" http://localhost:3000/api/v1/links
 ```
 Full request/response schemas, error codes, pagination/rate-limit headers, and examples: [`docs/api.md`](docs/api.md).
 
-Other notable routes: `/api/health`, `/api/links/scrape`, `/api/links/health`, `/api/links/reorder`, `/api/media/presign`, `/api/media/complete`, `/api/file/[...key]`, `/api/blog`, `/api/analytics/export`, `/api/analytics/duckdb`, `/api/webhooks`, `/api/webhooks/test`, `/api/keys`, `/api/profile/export`, `/api/profile/import`, `/api/integrations/github`, `/api/integrations/feed`, `/api/subscribe`, `/api/auth/altcha`.
+Other notable routes:
+- **Smart Short Links:** `/s/[code]` (device → geo → weighted A/B split + UTM pass-through + bot-filtered analytics)
+- **Monetization & Storefront:** `/api/orders`, `/api/orders/[id]`, `/api/orders/checkout`, `/api/orders/download/[token]`, `/api/coupons`, `/api/coupons/[id]`, `/api/webhooks/razorpay`, `/api/webhooks/stripe`
+- **Webhook Reliability:** `/api/webhooks`, `/api/webhooks/[id]`, `/api/webhooks/test`, `/api/webhooks/deliveries`, `/api/webhooks/deliveries/[id]/replay`, `/api/cron/webhooks`
+- **Newsletter & Lead Magnets:** `/api/subscribe`, `/api/subscribe/unsubscribe`, `/api/subscribers`, `/api/broadcasts`, `/api/broadcasts/[id]`, `/api/broadcasts/[id]/send`
+- **Ops & Media:** `/api/health`, `/api/cron/cleanup`, `/api/links/scrape`, `/api/links/health`, `/api/links/reorder`, `/api/media/presign`, `/api/media/complete`, `/api/file/[...key]`, `/api/blog`, `/api/analytics/export`, `/api/analytics/duckdb`, `/api/keys`, `/api/keys/[id]`, `/api/profile/export`, `/api/profile/import`, `/api/integrations/github`, `/api/integrations/feed`, `/api/auth/altcha`
 
 ---
 

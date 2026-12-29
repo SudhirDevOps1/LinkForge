@@ -11,5 +11,9 @@ export const GET = handle(async (req: Request) => {
   const daysParam = Number(url.searchParams.get("days") ?? 7);
   const days = [7, 30, 90].includes(daysParam) ? daysParam : 7;
   const summary = await getAnalyticsSummary(profile.id, days);
-  return json(summary);
+  return json(summary, {
+    headers: {
+      "Cache-Control": "private, max-age=30, stale-while-revalidate=60",
+    },
+  });
 });

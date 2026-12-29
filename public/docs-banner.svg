@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="280" viewBox="0 0 1280 280" fill="none">
+  <defs>
+    <radialGradient id="dg1" cx="15%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#050509" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dg2" cx="88%" cy="85%" r="55%">
+      <stop offset="0%" stop-color="#e879f9" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#050509" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dtile" x1="0" y1="0" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="55%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#e879f9"/>
+    </linearGradient>
+    <pattern id="dgrid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="280" rx="24" fill="#050509"/>
+  <rect width="1280" height="280" rx="24" fill="url(#dgrid)"/>
+  <rect width="1280" height="280" rx="24" fill="url(#dg1)"/>
+  <rect width="1280" height="280" rx="24" fill="url(#dg2)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="278.5" rx="23.25" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+
+  <g transform="translate(64, 62)">
+    <rect x="0" y="0" width="60" height="60" rx="17" fill="url(#dtile)"/>
+    <g transform="translate(6,6)" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <g transform="rotate(-45 23 25)">
+        <rect x="8.5" y="19.5" width="15.5" height="11" rx="5.5"/>
+        <rect x="24" y="19.5" width="15.5" height="11" rx="5.5"/>
+      </g>
+      <path d="M35.6 8.2l1.35 3.35 3.35 1.35-3.35 1.35-1.35 3.35-1.35-3.35-3.35-1.35 3.35-1.35z" fill="#ffffff"/>
+    </g>
+    <text x="82" y="29" fill="#c084fc" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1.8">DOCUMENTATION HUB</text>
+    <text x="82" y="57" fill="#ffffff" font-family="system-ui, sans-serif" font-size="34" font-weight="900" letter-spacing="-1">LinkForge Docs</text>
+
+    <text x="0" y="114" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="20" font-weight="500">Architecture · Smart /s/ Links · Payments &amp; Coupons · Webhooks · Broadcasts · Multi-Cloud Deploy</text>
+
+    <g transform="translate(0, 140)">
+      <rect x="0" y="0" width="118" height="30" rx="15" fill="#8b5cf6" fill-opacity="0.18" stroke="#a78bfa" stroke-opacity="0.4"/>
+      <text x="59" y="19" text-anchor="middle" fill="#e9d5ff" font-family="system-ui, sans-serif" font-size="12" font-weight="600">25 DB Tables</text>
+      <rect x="128" y="0" width="124" height="30" rx="15" fill="#10b981" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.4"/>
+      <text x="190" y="19" text-anchor="middle" fill="#a7f3d0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">201/201 Tests</text>
+      <rect x="262" y="0" width="118" height="30" rx="15" fill="#38bdf8" fill-opacity="0.16" stroke="#7dd3fc" stroke-opacity="0.4"/>
+      <text x="321" y="19" text-anchor="middle" fill="#bae6fd" font-family="system-ui, sans-serif" font-size="12" font-weight="600">pnpm Only</text>
+      <rect x="390" y="0" width="142" height="30" rx="15" fill="#ec4899" fill-opacity="0.14" stroke="#f472b6" stroke-opacity="0.4"/>
+      <text x="461" y="19" text-anchor="middle" fill="#fbcfe8" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Zero Vendor Lock-in</text>
+    </g>
+  </g>
+</svg>

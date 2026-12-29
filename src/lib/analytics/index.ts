@@ -112,14 +112,8 @@ export async function trackEvent(input: TrackInput): Promise<void> {
     variant: (input.variant ?? "").trim().slice(0, 60),
     createdAt: new Date(),
   });
-
-
-  // Probabilistic retention GC (~1% of writes) — old data auto-purge
-  const retentionDays = Number(process.env.ANALYTICS_RETENTION_DAYS ?? 30);
-  if (Number.isFinite(retentionDays) && Math.random() < 0.01) {
-    const cutoff = new Date(Date.now() - retentionDays * 86_400_000);
-    await db.delete(events).where(lt(events.createdAt, cutoff));
-  }
+  // NOTE: Retention pruning now lives in GET/POST /api/cron/cleanup
+  // so hot-path view/click writes never trigger surprise global DELETEs.
 }
 
 // ---- Dashboard aggregations ---------------------------------------------------
