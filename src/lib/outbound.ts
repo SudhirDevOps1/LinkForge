@@ -23,7 +23,7 @@ export class UnsafeOutboundError extends Error {
   }
 }
 
-/** IPv4 private/loopback/link-local/metadata check (pure, unit-testable) */
+/** IPv4 private/loopback/link-local/metadata/CGNAT/reserved check (pure, unit-testable) */
 export function isPrivateIPv4(ip: string): boolean {
   const parts = ip.split(".").map(Number);
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
@@ -31,17 +31,35 @@ export function isPrivateIPv4(ip: string): boolean {
   }
   const [a, b] = parts as [number, number, number, number];
   return (
+    a === 0 || // 0.0.0.0/8 (routes to loopback on Linux)
     a === 10 || // 10/8
+    (a === 100 && b >= 64 && b <= 127) || // 100.64.0.0/10 CGNAT
     (a === 172 && b >= 16 && b <= 31) || // 172.16/12
     (a === 192 && b === 168) || // 192.168/16
     a === 127 || // 127/8 loopback
-    (a === 169 && b === 254) // 169.254/16 link-local + cloud metadata
+    (a === 169 && b === 254) || // 169.254/16 link-local + cloud metadata
+    a >= 224 // 224.0.0.0/4 multicast + 240.0.0.0/4 reserved/broadcast
   );
 }
 
-/** IPv6 unsafe check (pure, unit-testable) */
+/** IPv6 unsafe check including IPv4-mapped IPv6 (pure, unit-testable) */
 export function isPrivateIPv6(ip: string): boolean {
   const lower = ip.toLowerCase();
+  if (lower.startsWith("::ffff:")) {
+    const rest = lower.slice(7);
+    if (rest.includes(".")) return isPrivateIPv4(rest);
+    // Hex form e.g. ::ffff:7f00:1
+    const hexParts = rest.split(":");
+    if (hexParts.length === 2) {
+      const hi = parseInt(hexParts[0], 16);
+      const lo = parseInt(hexParts[1], 16);
+      if (Number.isFinite(hi) && Number.isFinite(lo)) {
+        const mapped = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+        return isPrivateIPv4(mapped);
+      }
+    }
+    return true;
+  }
   return (
     lower === "::1" || // loopback
     lower === "::" || // unspecified

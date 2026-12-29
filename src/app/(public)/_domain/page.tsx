@@ -37,7 +37,11 @@ export default async function CustomDomainPage() {
       jar.get(profileUnlockCookieName(profile.id))?.value,
     );
     if (!unlocked) {
-      return (
+      const safeMetaPixel = profile.metaPixelId && /^\d{5,30}$/.test(profile.metaPixelId) ? profile.metaPixelId : null;
+  const safeTiktokPixel = profile.tiktokPixelId && /^[A-Z0-9]{8,40}$/i.test(profile.tiktokPixelId) ? profile.tiktokPixelId : null;
+  const safeGaId = profile.googleAnalyticsId && /^(G|GT|UA|AW)-[A-Z0-9-]{4,30}$/i.test(profile.googleAnalyticsId) ? profile.googleAnalyticsId : null;
+
+  return (
         <ProfilePasswordGate
           slug={profile.slug}
           displayName={profile.displayName}
@@ -83,6 +87,10 @@ export default async function CustomDomainPage() {
   const showAnnouncement = ann && (!ann.expiresAt || new Date(ann.expiresAt) > now);
   const profileUrl = `https://${host}`;
 
+  const safeMetaPixel = profile.metaPixelId && /^\d{5,30}$/.test(profile.metaPixelId) ? profile.metaPixelId : null;
+  const safeTiktokPixel = profile.tiktokPixelId && /^[A-Z0-9]{8,40}$/i.test(profile.tiktokPixelId) ? profile.tiktokPixelId : null;
+  const safeGaId = profile.googleAnalyticsId && /^(G|GT|UA|AW)-[A-Z0-9-]{4,30}$/i.test(profile.googleAnalyticsId) ? profile.googleAnalyticsId : null;
+
   return (
     <>
       <meta name="theme-color" content={theme.swatch[0]} />
@@ -101,7 +109,7 @@ export default async function CustomDomainPage() {
         </div>
       )}
 
-      {profile.metaPixelId && (
+      {safeMetaPixel && (
         <Script id="meta-pixel" strategy="afterInteractive">
           {`
             !function(f,b,e,v,n,t,s)
@@ -112,31 +120,31 @@ export default async function CustomDomainPage() {
             t.src=v;s=b.getElementsByTagName(e)[0];
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${profile.metaPixelId}');
+            fbq('init', '${safeMetaPixel}');
             fbq('track', 'PageView');
           `}
         </Script>
       )}
-      {profile.tiktokPixelId && (
+      {safeTiktokPixel && (
         <Script id="tiktok-pixel" strategy="afterInteractive">
           {`
             !function (w, d, t) {
               w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};
-              ttq.load('${profile.tiktokPixelId}');
+              ttq.load('${safeTiktokPixel}');
               ttq.page();
             }(window, document, 'ttq');
           `}
         </Script>
       )}
-      {profile.googleAnalyticsId && (
+      {safeGaId && (
         <>
-          <Script src={`https://www.googletagmanager.com/gtag/js?id=${profile.googleAnalyticsId}`} strategy="afterInteractive" />
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${safeGaId}`} strategy="afterInteractive" />
           <Script id="google-analytics" strategy="afterInteractive">
             {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${profile.googleAnalyticsId}');
+              gtag('config', '${safeGaId}');
             `}
           </Script>
         </>

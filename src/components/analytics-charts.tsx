@@ -167,6 +167,34 @@ export function AnalyticsCharts({ summary }: { summary: AnalyticsSummary }) {
           </Card>
         ))}
       </div>
+
+      {/* UTM Campaigns & Smart Routing Variants */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { title: "UTM Sources", rows: summary.utmSources ?? [] },
+          { title: "UTM Mediums", rows: summary.utmMediums ?? [] },
+          { title: "UTM Campaigns", rows: summary.utmCampaigns ?? [] },
+          { title: "Smart Variants (A/B & Geo)", rows: summary.variants ?? [] },
+        ].map((table) => (
+          <Card key={table.title}>
+            <h3 className="mb-3 font-display text-sm font-semibold text-zinc-300">{table.title}</h3>
+            {table.rows.length === 0 ? (
+              <p className="text-xs text-zinc-500">No data yet</p>
+            ) : (
+              <ul className="space-y-2">
+                {table.rows.slice(0, 6).map((row) => (
+                  <li key={row.name} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="truncate text-zinc-400">{row.name}</span>
+                    <span className="shrink-0 rounded-full bg-white/5 px-2 py-0.5 font-semibold text-white">
+                      {row.value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

@@ -34,10 +34,18 @@ export function proxy(req: NextRequest) {
 
   // --- Custom domain routing ------------------------------------------------
   if (!isAppHost(host)) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/_domain";
-    url.search = "";
-    return NextResponse.rewrite(url);
+    const pathname = req.nextUrl.pathname;
+    // Allow API endpoints and short-link redirects on custom domains without rewriting
+    if (pathname.startsWith("/api/") || pathname.startsWith("/s/")) {
+      return NextResponse.next();
+    }
+    // Rewrite root "/" to /_domain (preserving query params like UTM tags)
+    if (pathname === "/") {
+      const url = req.nextUrl.clone();
+      url.pathname = "/_domain";
+      return NextResponse.rewrite(url);
+    }
+    return NextResponse.next();
   }
 
   // --- Dashboard auth gate (cookie presence only) ----------------------------

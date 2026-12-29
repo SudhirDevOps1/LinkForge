@@ -124,6 +124,12 @@ interface LinkFormState {
   expiresAt: string;
   badge: string;
   isSpotlight: boolean;
+  shortCode: string;
+  iosUrl: string;
+  androidUrl: string;
+  geoRulesText: string;
+  abVariantBUrl: string;
+  abVariantBWeight: number;
 }
 
 const emptyForm: LinkFormState = {
@@ -139,6 +145,12 @@ const emptyForm: LinkFormState = {
   expiresAt: "",
   badge: "",
   isSpotlight: false,
+  shortCode: "",
+  iosUrl: "",
+  androidUrl: "",
+  geoRulesText: "",
+  abVariantBUrl: "",
+  abVariantBWeight: 50,
 };
 
 // Clean display title for UUID / storage paths
@@ -744,6 +756,20 @@ export function LinksEditor({
 
   function openEdit(link: Link) {
     setEditing(link);
+    const rules = (link.routingRules && typeof link.routingRules === "object"
+      ? link.routingRules
+      : null) as {
+      device?: { ios?: string; android?: string };
+      geo?: Record<string, string>;
+      ab?: Array<{ id: string; url: string; weight: number }>;
+    } | null;
+    const geoText = rules?.geo
+      ? Object.entries(rules.geo)
+          .map(([cc, target]) => `${cc.toUpperCase()}=${target}`)
+          .join("\n")
+      : "";
+    const variantB = rules?.ab?.find((v) => v.id === "B");
+
     setForm({
       title: link.title,
       url: link.url,
@@ -757,6 +783,12 @@ export function LinksEditor({
       expiresAt: toDatetimeInputValue(link.expiresAt),
       badge: link.badge || "",
       isSpotlight: link.isSpotlight ?? false,
+      shortCode: link.shortCode || "",
+      iosUrl: rules?.device?.ios || "",
+      androidUrl: rules?.device?.android || "",
+      geoRulesText: geoText,
+      abVariantBUrl: variantB?.url || "",
+      abVariantBWeight: variantB?.weight ?? 50,
     });
 
     if (link.type === "upi" || link.url.startsWith("upi:")) {
@@ -797,13 +829,59 @@ export function LinksEditor({
   async function saveLink() {
     setSaving(true);
     try {
+      const geoEntries: Record<string, string> = {};
+      for (const line of form.geoRulesText.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const eqIdx = trimmed.indexOf("=");
+        if (eqIdx === 2) {
+          const cc = trimmed.slice(0, 2).toUpperCase();
+          const target = trimmed.slice(3).trim();
+          if (target) geoEntries[cc] = target;
+        }
+      }
+      const hasDevice = Boolean(form.iosUrl.trim() || form.androidUrl.trim());
+      const hasGeo = Object.keys(geoEntries).length > 0;
+      const hasAb = Boolean(form.abVariantBUrl.trim());
+      const weightB = Math.min(Math.max(Number(form.abVariantBWeight) || 50, 10), 90);
+      const routingRules =
+        hasDevice || hasGeo || hasAb
+          ? {
+              ...(hasDevice
+                ? {
+                    device: {
+                      ...(form.iosUrl.trim() ? { ios: form.iosUrl.trim() } : {}),
+                      ...(form.androidUrl.trim() ? { android: form.androidUrl.trim() } : {}),
+                    },
+                  }
+                : {}),
+              ...(hasGeo ? { geo: geoEntries } : {}),
+              ...(hasAb
+                ? {
+                    ab: [
+                      { id: "A", url: form.url.trim(), weight: 100 - weightB },
+                      { id: "B", url: form.abVariantBUrl.trim(), weight: weightB },
+                    ],
+                  }
+                : {}),
+            }
+          : null;
+
       const payload = {
-        ...form,
+        title: form.title,
+        url: form.url,
+        description: form.description,
+        icon: form.icon,
+        type: form.type,
+        size: form.size,
+        isPinned: form.isPinned,
         badge: form.badge.trim() ? form.badge.trim() : null,
         isSpotlight: Boolean(form.isSpotlight),
         thumbnailUrl: form.thumbnailUrl.trim() ? form.thumbnailUrl.trim() : null,
         scheduledAt: form.scheduledAt.trim() ? form.scheduledAt : null,
         expiresAt: form.expiresAt.trim() ? form.expiresAt : null,
+        shortCode: form.shortCode.trim() ? form.shortCode.trim().toLowerCase() : null,
+        routingRules,
       };
 
       if (editing) {
@@ -1603,6 +1681,69 @@ export function LinksEditor({
                     type="datetime-local"
                     value={form.expiresAt}
                     onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
+                  />
+                </Field>
+              </div>
+            </div>
+
+            {/* Smart Short Link & Targeting (Dub.co style) */}
+            <div className="space-y-3 rounded-2xl border border-violet-500/20 bg-violet-500/[0.04] p-3.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-violet-200 flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5 text-violet-400" /> Smart Short Link & Targeting
+                </p>
+                {form.shortCode.trim() ? (
+                  <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-mono text-violet-200">
+                    /s/{form.shortCode.trim().toLowerCase()}
+                  </span>
+                ) : null}
+              </div>
+              <Field label="Short Code (Optional)" hint="Creates a shareable redirect at /s/your-code">
+                <Input
+                  placeholder="launch-deal"
+                  value={form.shortCode}
+                  onChange={(e) => setForm({ ...form, shortCode: e.target.value })}
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="iOS Redirect URL (Optional)">
+                  <Input
+                    placeholder="https://apps.apple.com/..."
+                    value={form.iosUrl}
+                    onChange={(e) => setForm({ ...form, iosUrl: e.target.value })}
+                  />
+                </Field>
+                <Field label="Android Redirect URL (Optional)">
+                  <Input
+                    placeholder="https://play.google.com/..."
+                    value={form.androidUrl}
+                    onChange={(e) => setForm({ ...form, androidUrl: e.target.value })}
+                  />
+                </Field>
+              </div>
+              <Field label="Geo-Targeting (Optional)" hint="One per line: IN=https://example.in">
+                <Textarea
+                  rows={2}
+                  placeholder={"IN=https://example.in\nUS=https://example.com/us"}
+                  value={form.geoRulesText}
+                  onChange={(e) => setForm({ ...form, geoRulesText: e.target.value })}
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-[1fr_110px]">
+                <Field label="A/B Test Variant B URL (Optional)">
+                  <Input
+                    placeholder="https://example.com/variant-b"
+                    value={form.abVariantBUrl}
+                    onChange={(e) => setForm({ ...form, abVariantBUrl: e.target.value })}
+                  />
+                </Field>
+                <Field label="Split % (B)">
+                  <Input
+                    type="number"
+                    min={10}
+                    max={90}
+                    value={form.abVariantBWeight}
+                    onChange={(e) => setForm({ ...form, abVariantBWeight: Number(e.target.value) })}
                   />
                 </Field>
               </div>

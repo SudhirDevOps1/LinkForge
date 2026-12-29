@@ -26,6 +26,8 @@ function sampleLink(partial: Partial<Link> & { title: string; url: string }): Li
     isSpotlight: false,
     scheduledAt: null,
     expiresAt: null,
+    shortCode: null,
+    routingRules: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...partial,

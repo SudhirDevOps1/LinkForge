@@ -179,10 +179,16 @@ export const links = sqliteTable(
     isSpotlight: integer("is_spotlight", { mode: "boolean" }).notNull().default(false),
     scheduledAt: integer("scheduled_at", { mode: "timestamp_ms" }),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+    // 🔀 Smart Short Link & Targeting (Dub.co style)
+    shortCode: text("short_code"),
+    routingRules: text("routing_rules", { mode: "json" }),
     createdAt: ts("created_at"),
     updatedAt: ts("updated_at"),
   },
-  (t) => [index("links_profile_pos_idx").on(t.profileId, t.position)],
+  (t) => [
+    index("links_profile_pos_idx").on(t.profileId, t.position),
+    uniqueIndex("links_short_code_idx").on(t.shortCode),
+  ],
 );
 
 export const events = sqliteTable(
@@ -202,6 +208,10 @@ export const events = sqliteTable(
     browser: text("browser").notNull().default(""),
     os: text("os").notNull().default(""),
     ipHash: text("ip_hash").notNull().default(""),
+    utmSource: text("utm_source").notNull().default(""),
+    utmMedium: text("utm_medium").notNull().default(""),
+    utmCampaign: text("utm_campaign").notNull().default(""),
+    variant: text("variant").notNull().default(""),
     createdAt: ts("created_at"),
   },
   (t) => [

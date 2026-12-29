@@ -130,7 +130,7 @@ function formatPayloadForUrl(
     } else if (payload.event === "subscribe") {
       text = `🎉 *New Subscriber:* ${payload.data.subscriberEmail} joined @${payload.data.profileSlug || "profile"} newsletter!`;
     } else if (payload.event === "inquiry") {
-      text = `💼 *Brand Deal Proposal:* ${payload.data.brandName || payload.data.name} (${payload.data.email}) — Budget: ${payload.data.budget || "Negotiable"}`;
+      text = `💼 *Brand Deal Proposal:* ${payload.data.brandName || payload.data.name} (${payload.data.contactEmail || payload.data.email || "N/A"}) — Budget: ${payload.data.budget || "Negotiable"}`;
     } else if (payload.event === "test") {
       text = `⚡ *LinkForge Webhook Verified & Active!* (Live events connected)`;
     }
@@ -184,7 +184,7 @@ function formatPayloadForUrl(
       message = [
         `💼 **New Brand Sponsorship Inquiry!**`,
         `• **Brand**: ${payload.data.brandName || payload.data.name || "Partner"}`,
-        `• **Contact**: ${payload.data.email || "N/A"}`,
+        `• **Contact**: ${payload.data.contactEmail || payload.data.email || "N/A"}`,
         `• **Budget**: ${payload.data.budget || "Negotiable"}`,
         payload.data.message ? `• **Message**: ${payload.data.message}` : null,
         `🕒 *${timeStr}*`,

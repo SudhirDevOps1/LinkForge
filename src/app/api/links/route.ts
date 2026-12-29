@@ -75,6 +75,8 @@ export const POST = handle(async (req: Request) => {
       isSpotlight: input.isSpotlight ?? false,
       scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
       expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+      shortCode: input.shortCode || null,
+      routingRules: input.routingRules ?? null,
     })
     .returning();
   return json({ link: created }, { status: 201 });

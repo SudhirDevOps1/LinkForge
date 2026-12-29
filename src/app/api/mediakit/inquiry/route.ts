@@ -87,6 +87,7 @@ export const POST = handle(async (req: Request) => {
     contactEmail: data.contactEmail,
     packageType: data.packageType,
     budget: data.budget,
+    message: data.message,
   });
 
   return json({

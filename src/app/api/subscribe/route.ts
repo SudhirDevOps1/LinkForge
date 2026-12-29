@@ -34,12 +34,10 @@ export const POST = handle(async (req: Request) => {
   // Dual-bucket rate limit: max 10 per 15min per IP, max 5 per 15min per target email/creator
   await guardRateLimitDual(req, "subscribe:rate", `${slug}:${email}`, 10, 5, 15 * 60_000);
 
-  // 0. Proof-of-Work anti-bot protection (ALTCHA)
-  if (altcha) {
-    const altchaRes = verifyAltchaSolution(altcha);
-    if (!altchaRes.verified) {
-      throw new ApiError(400, altchaRes.error || "Security verification failed. Please complete the challenge.");
-    }
+  // 0. Proof-of-Work anti-bot protection (ALTCHA — fails closed unless ALTCHA_ENABLED=false)
+  const altchaRes = verifyAltchaSolution(altcha);
+  if (!altchaRes.verified) {
+    throw new ApiError(400, altchaRes.error || "Security verification failed. Please complete the challenge.");
   }
 
   // 1. Check profile exists and is published

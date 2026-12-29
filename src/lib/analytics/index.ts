@@ -60,20 +60,34 @@ function referrerHost(referer: string | null): string {
   }
 }
 
+// ---- Bot / Crawler filter (prevents vanity metric inflation) ------------------
+const BOT_UA_PATTERN =
+  /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|whatsapp|telegrambot|discordbot|twitterbot|linkedinbot|slackbot|applebot|bingpreview|duckduckbot|yandex|baidu|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|anthropic-ai|ccbot|curl\/|wget\/|python-requests|python-urllib|axios\/|node-fetch|go-http-client|headlesschrome|lighthouse|gtmetrix|pingdom|uptimerobot|statuscake|postmanruntime/i;
+
+export function isBotUserAgent(ua: string): boolean {
+  if (!ua) return false;
+  return BOT_UA_PATTERN.test(ua);
+}
+
 export interface TrackInput {
   profileId: string;
   linkId?: string | null;
   type: "view" | "click";
   headers: Headers;
   analyticsEnabled?: boolean;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  variant?: string;
 }
 
-/** Event insert karta hai (fire-and-forget friendly). Analytics disabled → no-op. */
+/** Event insert karta hai (fire-and-forget friendly). Analytics disabled or bot → no-op. */
 export async function trackEvent(input: TrackInput): Promise<void> {
   if (process.env.ANALYTICS_ENABLED === "false") return;
   if (input.analyticsEnabled === false) return;
   const { headers } = input;
   const ua = headers.get("user-agent") ?? "";
+  if (isBotUserAgent(ua)) return;
   const { device, browser, os } = parseUserAgent(ua);
   const country =
     headers.get("x-vercel-ip-country") ??
@@ -92,6 +106,10 @@ export async function trackEvent(input: TrackInput): Promise<void> {
     browser,
     os,
     ipHash: hashIp(ip),
+    utmSource: (input.utmSource ?? "").trim().slice(0, 100),
+    utmMedium: (input.utmMedium ?? "").trim().slice(0, 100),
+    utmCampaign: (input.utmCampaign ?? "").trim().slice(0, 100),
+    variant: (input.variant ?? "").trim().slice(0, 60),
     createdAt: new Date(),
   });
 
@@ -115,13 +133,29 @@ export interface AnalyticsSummary {
   os: Array<{ name: string; value: number }>;
   countries: Array<{ name: string; value: number }>;
   referrers: Array<{ name: string; value: number }>;
+  utmSources: Array<{ name: string; value: number }>;
+  utmMediums: Array<{ name: string; value: number }>;
+  utmCampaigns: Array<{ name: string; value: number }>;
+  variants: Array<{ name: string; value: number }>;
 }
 
 // Aggregation ke liye sirf zaroori columns (id/IP raw etc. fetch karne ki
 // zaroorat nahi — network + memory dono bachte hain).
 type SummaryRow = Pick<
   AnalyticsEvent,
-  "type" | "linkId" | "ipHash" | "device" | "browser" | "os" | "country" | "referrer" | "createdAt"
+  | "type"
+  | "linkId"
+  | "ipHash"
+  | "device"
+  | "browser"
+  | "os"
+  | "country"
+  | "referrer"
+  | "utmSource"
+  | "utmMedium"
+  | "utmCampaign"
+  | "variant"
+  | "createdAt"
 >;
 
 function group(rows: SummaryRow[], key: keyof SummaryRow) {
@@ -155,6 +189,10 @@ export async function getAnalyticsSummary(
         os: events.os,
         country: events.country,
         referrer: events.referrer,
+        utmSource: events.utmSource,
+        utmMedium: events.utmMedium,
+        utmCampaign: events.utmCampaign,
+        variant: events.variant,
         createdAt: events.createdAt,
       })
       .from(events)
@@ -215,6 +253,10 @@ export async function getAnalyticsSummary(
     os: group(rows, "os"),
     countries: group(rows.filter((r) => r.country), "country"),
     referrers: group(views, "referrer"),
+    utmSources: group(rows.filter((r) => r.utmSource), "utmSource"),
+    utmMediums: group(rows.filter((r) => r.utmMedium), "utmMedium"),
+    utmCampaigns: group(rows.filter((r) => r.utmCampaign), "utmCampaign"),
+    variants: group(clicks.filter((r) => r.variant), "variant"),
   };
 }
 

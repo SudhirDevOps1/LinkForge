@@ -186,6 +186,9 @@ export const links = pgTable(
     isSpotlight: boolean("is_spotlight").notNull().default(false), // animated pulse / spotlight effect
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }), // show only AFTER this date
     expiresAt: timestamp("expires_at", { withTimezone: true }),      // hide AFTER this date
+    // 🔀 Smart Short Link & Targeting (Dub.co style)
+    shortCode: text("short_code"),
+    routingRules: jsonb("routing_rules"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -193,7 +196,10 @@ export const links = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [index("links_profile_pos_idx").on(t.profileId, t.position)],
+  (t) => [
+    index("links_profile_pos_idx").on(t.profileId, t.position),
+    uniqueIndex("links_short_code_idx").on(t.shortCode),
+  ],
 );
 
 // ---------------------------------------------------------------------------
@@ -215,6 +221,10 @@ export const events = pgTable(
     browser: text("browser").notNull().default(""),
     os: text("os").notNull().default(""),
     ipHash: text("ip_hash").notNull().default(""),
+    utmSource: text("utm_source").notNull().default(""),
+    utmMedium: text("utm_medium").notNull().default(""),
+    utmCampaign: text("utm_campaign").notNull().default(""),
+    variant: text("variant").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

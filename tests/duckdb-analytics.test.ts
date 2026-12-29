@@ -17,6 +17,10 @@ describe("DuckDB Analytical Engine & SQL Generator", () => {
         browser: "Chrome",
         os: "Android",
         ipHash: "hash-ip-1",
+        utmSource: "",
+        utmMedium: "",
+        utmCampaign: "",
+        variant: "",
         createdAt: new Date(),
       },
       {
@@ -30,6 +34,10 @@ describe("DuckDB Analytical Engine & SQL Generator", () => {
         browser: "Chrome",
         os: "Android",
         ipHash: "hash-ip-1",
+        utmSource: "",
+        utmMedium: "",
+        utmCampaign: "",
+        variant: "",
         createdAt: new Date(),
       },
     ];

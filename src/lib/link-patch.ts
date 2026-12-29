@@ -7,7 +7,7 @@
 // =============================================================================
 
 const DATE_KEYS = new Set(["scheduledAt", "expiresAt"]);
-const NULLABLE_TEXT_KEYS = new Set(["thumbnailUrl", "badge"]);
+const NULLABLE_TEXT_KEYS = new Set(["thumbnailUrl", "badge", "shortCode"]);
 
 /** Parse an optional date value: ""/null/invalid → null, undefined → undefined. */
 export function toNullableDate(value: unknown): Date | null | undefined {

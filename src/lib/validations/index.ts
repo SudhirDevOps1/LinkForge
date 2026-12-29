@@ -122,7 +122,7 @@ export const RESERVED_SLUGS = new Set([
   "www", "api", "app", "dashboard", "login", "signup", "admin", "support",
   "help", "about", "blog", "pricing", "docs", "settings", "analytics",
   "links", "themes", "appearance", "forgot-password", "reset-password",
-  "_domain", "r", "static", "assets", "linkforge", "root", "null", "undefined",
+  "_domain", "r", "s", "static", "assets", "linkforge", "root", "null", "undefined",
 ]);
 
 // ---- Auth -------------------------------------------------------------------
@@ -198,12 +198,56 @@ export const profileUpdateSchema = z.object({
   noIndex: z.boolean().optional(),
   hidePublicStats: z.boolean().optional(),
   announcement: announcementSchema,
-  metaPixelId: z.string().trim().max(100).optional(),
-  tiktokPixelId: z.string().trim().max(100).optional(),
-  googleAnalyticsId: z.string().trim().max(100).optional(),
+  metaPixelId: z
+    .union([z.string().trim().regex(/^\d{5,30}$/, "Invalid Meta Pixel ID (digits only)"), z.literal("")])
+    .optional(),
+  tiktokPixelId: z
+    .union([z.string().trim().regex(/^[A-Z0-9]{8,40}$/i, "Invalid TikTok Pixel ID"), z.literal("")])
+    .optional(),
+  googleAnalyticsId: z
+    .union([
+      z.string().trim().regex(/^(G|GT|UA|AW)-[A-Z0-9-]{4,30}$/i, "Invalid Google Analytics ID (e.g. G-XXXXXXXXXX)"),
+      z.literal(""),
+    ])
+    .optional(),
   mailchimpApiKey: z.string().trim().max(200).optional(),
   upiId: z.string().trim().max(100).optional(),
 });
+
+// ---- Smart Routing & Short Links --------------------------------------------
+export const shortCodeSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Short code must be at least 3 characters")
+  .max(32, "Short code cannot exceed 32 characters")
+  .regex(/^[a-z0-9][a-z0-9-_]*[a-z0-9]$/, "Only lowercase letters, numbers, hyphens, and underscores allowed");
+
+export const routingRulesSchema = z
+  .object({
+    device: z
+      .object({
+        ios: urlSchema.optional(),
+        android: urlSchema.optional(),
+        desktop: urlSchema.optional(),
+      })
+      .optional(),
+    geo: z
+      .record(z.string().regex(/^[A-Z]{2}$/i, "Use 2-letter ISO country code"), urlSchema)
+      .optional(),
+    ab: z
+      .array(
+        z.object({
+          id: z.string().trim().min(1).max(20),
+          url: urlSchema,
+          weight: z.number().int().min(1).max(100),
+        }),
+      )
+      .max(5)
+      .optional(),
+  })
+  .nullable()
+  .optional();
 
 // ---- Links ------------------------------------------------------------------
 export const linkCreateSchema = z.object({
@@ -220,6 +264,9 @@ export const linkCreateSchema = z.object({
   isSpotlight: z.boolean().optional().default(false),
   scheduledAt: z.string().nullable().optional(), // ISO date string
   expiresAt: z.string().nullable().optional(),   // ISO date string
+  // 🔀 Smart Short Link & Targeting (Dub.co style)
+  shortCode: z.union([shortCodeSchema, z.literal(""), z.null()]).optional(),
+  routingRules: routingRulesSchema,
 });
 
 export const linkUpdateSchema = linkCreateSchema.partial().extend({
@@ -238,11 +285,13 @@ export const webhookSchema = z.object({
     .max(2048)
     .refine((v) => {
       try {
-        return new URL(v).protocol === "https:" || new URL(v).protocol === "http:";
+        const u = new URL(v);
+        if (u.protocol === "https:") return true;
+        return process.env.NODE_ENV !== "production" && u.protocol === "http:";
       } catch {
         return false;
       }
-    }, "Please provide a valid webhook URL"),
+    }, "Please provide a valid HTTPS webhook URL"),
   events: z
     .array(z.enum(["click", "view", "subscribe", "inquiry"]))
     .min(1)
