@@ -84,10 +84,16 @@ jobs:
 
           # Validate actual PR title when triggered by pull_request
           if os.environ.get("EVENT_NAME") == "pull_request":
+              actor = os.environ.get("GITHUB_ACTOR", "")
               pr_title = os.environ.get("PR_TITLE", "")
               # Allow Release Please / Dependabot automated PRs
-              if pr_title.startswith("chore(main): release ") or pr_title.startswith("Bump "):
-                  print(f"Skipping automated PR title: {pr_title}")
+              if (
+                  actor == "dependabot[bot]"
+                  or actor == "github-actions[bot]"
+                  or pr_title.startswith("chore(main): release ")
+                  or pr_title.startswith("Bump ")
+              ):
+                  print(f"Skipping automated PR ({actor}): {pr_title}")
                   sys.exit(0)
               ok, msg = validate(pr_title)
               if not ok:
