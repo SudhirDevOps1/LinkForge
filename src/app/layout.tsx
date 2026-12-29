@@ -46,9 +46,13 @@ export const metadata: Metadata = {
     "self-hosted",
     "multi-cloud",
   ],
+  applicationName: "LinkForge",
+  authors: [{ name: "SudhirDevOps1", url: "https://github.com/SudhirDevOps1/LinkForge" }],
+  creator: "LinkForge",
   openGraph: {
     type: "website",
     siteName: "LinkForge",
+    locale: "en_US",
     title: "LinkForge — One link. Every platform. Zero lock-in.",
     description:
       "Advanced open-source link-in-bio builder with multi-database, multi-cloud and multi-storage support.",
@@ -59,12 +63,21 @@ export const metadata: Metadata = {
     description:
       "Advanced open-source link-in-bio builder with multi-database, multi-cloud and multi-storage support.",
   },
+  appleWebApp: {
+    capable: true,
+    title: "LinkForge",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#050508",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

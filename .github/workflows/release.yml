@@ -5,47 +5,60 @@ on:
     tags:
       - 'v*.*.*'
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
   packages: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-release:
     name: Build & Publish Release
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:5432/linkforge_ci"
       BETTER_AUTH_SECRET: "ci-test-better-auth-secret-1234567890"
       BETTER_AUTH_URL: "http://localhost:3000"
       NEXT_PUBLIC_APP_URL: "http://localhost:3000"
       DATABASE_PROVIDER: "postgres"
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
+
+      - name: Security audit (critical)
+        run: pnpm audit --audit-level critical
 
       - name: Verify TypeScript types
-        run: npm run typecheck
+        run: pnpm typecheck
 
       - name: Lint codebase
-        run: npm run lint
+        run: pnpm lint
 
       - name: Run test suite
-        run: npx vitest run
+        run: pnpm test
 
       - name: Compile production build
-        run: npm run build
+        run: pnpm build
 
       - name: Prepare release bundle & checksums
         run: |
@@ -59,9 +72,10 @@ jobs:
           Commit: ${GITHUB_SHA}
           Date: $(date -u '+%Y-%m-%d %H:%M:%SZ')
           Node: $(node -v)
+          pnpm: $(pnpm -v)
           Next.js: 16 (Turbopack)
           ==================================================
-          Verified: TypeCheck (0 errors), Lint (0 errors), Vitest (145/145 passing), Build (54/54 routes)
+          Verified: TypeCheck (0 errors), Lint (0 errors), Vitest (all passing), Build (production)
           EOF
 
           cd release-dist
@@ -69,6 +83,7 @@ jobs:
           cd ..
 
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: "LinkForge ${{ github.ref_name }}"

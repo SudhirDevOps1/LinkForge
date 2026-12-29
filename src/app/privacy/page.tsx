@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -44,21 +45,26 @@ export default function PrivacyPage() {
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-32 left-1/2 h-80 w-[640px] -translate-x-1/2 rounded-full bg-violet-600/15 blur-[120px]" />
       </div>
-      <div className="relative z-10 mx-auto max-w-3xl px-5 py-12">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to home
-        </Link>
-
-        <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-4 py-1.5 text-xs font-medium text-emerald-300">
-          <ShieldCheck className="h-3.5 w-3.5" /> Privacy-first by design
+      <div className="relative z-10 mx-auto max-w-3xl px-4 py-8 sm:px-5 sm:py-12">
+        <div className="flex items-center justify-between gap-3">
+          <Logo href="/" size="sm" />
+          <Link
+            href="/"
+            className="btn-secondary h-9 px-3.5 text-xs"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to home
+          </Link>
         </div>
-        <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-          Privacy Policy
-        </h1>
-        <p className="mt-3 text-sm text-zinc-500">Last updated: {UPDATED}</p>
+
+        <div className="mt-10">
+          <div className="chip chip-emerald">
+            <ShieldCheck className="h-3.5 w-3.5" /> Privacy-first by design
+          </div>
+          <h1 className="mt-4 text-balance font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            Privacy Policy
+          </h1>
+          <p className="mt-3 text-sm text-zinc-500">Last updated: {UPDATED}</p>
+        </div>
 
         {/* TOC */}
         <nav className="glass mt-8 rounded-2xl p-5">

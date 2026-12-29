@@ -1,0 +1,15 @@
+# pnpm workspace configuration
+# LinkForge is a single-package app; this file exists so pnpm v10+ reads
+# dependency overrides and build-script approvals from one canonical place.
+packages:
+  - "."
+
+overrides:
+  zod: ^4.6.7
+  terser: ^5.51.3
+
+# Native postinstall scripts that are safe to skip (prebuilt binaries are
+# resolved through optionalDependencies).
+ignoredBuiltDependencies:
+  - esbuild
+  - workerd

@@ -17,10 +17,10 @@ type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    "bg-violet-500 text-white hover:bg-violet-400 shadow-[0_0_24px_rgba(139,92,246,.35)] border border-violet-400/50",
-  secondary: "bg-white/10 text-white hover:bg-white/15 border border-white/10",
-  outline: "bg-transparent text-zinc-200 hover:bg-white/5 border border-white/15",
-  ghost: "bg-transparent text-zinc-300 hover:bg-white/5 border border-transparent",
+    "btn-primary text-white",
+  secondary: "bg-white/[0.07] text-white hover:bg-white/[0.12] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+  outline: "bg-transparent text-zinc-200 hover:bg-white/5 border border-white/15 hover:border-white/25",
+  ghost: "bg-transparent text-zinc-300 hover:bg-white/5 hover:text-white border border-transparent",
   danger: "bg-red-500/15 text-red-300 hover:bg-red-500/25 border border-red-500/30",
 };
 
@@ -43,8 +43,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center rounded-xl font-medium transition-all duration-200 select-none",
-        "focus-ring disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]",
+        "inline-flex select-none items-center justify-center rounded-xl font-medium transition-all duration-200",
+        "focus-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -64,8 +64,8 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-sm text-white",
-        "placeholder:text-zinc-500 transition-colors focus-ring focus:border-violet-400/50",
+        "focus-ring h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all",
+        "placeholder:text-zinc-500 hover:border-white/20 focus:border-violet-400/60 focus:bg-white/[0.06] sm:h-10",
         className,
       )}
       {...props}
@@ -79,8 +79,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     <textarea
       ref={ref}
       className={cn(
-        "min-h-[88px] w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-3 text-sm text-white",
-        "placeholder:text-zinc-500 transition-colors focus-ring focus:border-violet-400/50 resize-y",
+        "focus-ring min-h-[88px] w-full resize-y rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3 text-sm text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all",
+        "placeholder:text-zinc-500 hover:border-white/20 focus:border-violet-400/60 focus:bg-white/[0.06]",
         className,
       )}
       {...props}
@@ -128,8 +128,7 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
   return (
     <select
       className={cn(
-        "h-10 w-full appearance-none rounded-xl border border-white/10 bg-ink-800 px-3.5 text-sm text-white",
-        "focus-ring cursor-pointer",
+        "focus-ring h-11 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-ink-800 px-3.5 text-sm text-white transition-colors hover:border-white/20 sm:h-10",
         className,
       )}
       {...props}

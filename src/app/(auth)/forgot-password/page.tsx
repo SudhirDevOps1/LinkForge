@@ -167,7 +167,7 @@ export default function ForgotPasswordPage() {
   const isLockedOut = cooldownSeconds > 0;
 
   return (
-    <div className="glass noise relative rounded-3xl p-8 shadow-2xl">
+    <div className="glass noise relative rounded-3xl p-6 shadow-2xl sm:p-8">
       {sent ? (
         <div className="text-center">
           <MailCheck className="mx-auto h-10 w-10 text-emerald-300" />

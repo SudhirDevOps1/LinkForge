@@ -91,7 +91,7 @@ export default function SignupPage() {
   return (
     <form
       onSubmit={onSubmit}
-      className="glass noise relative rounded-3xl p-8 shadow-2xl"
+      className="glass noise relative rounded-3xl p-6 shadow-2xl sm:p-8"
     >
       <h1 className="font-display text-2xl font-bold">Create your page</h1>
       <p className="mt-1.5 text-sm text-zinc-400">

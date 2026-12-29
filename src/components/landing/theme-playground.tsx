@@ -71,14 +71,17 @@ const SAMPLE_LINKS: Link[] = [
   }),
 ];
 
+const ACCENT_PRESETS = ["#8b5cf6", "#e879f9", "#38bdf8", "#34d399", "#f59e0b", "#f43f5e"];
+
 export function ThemePlayground() {
   const [theme, setTheme] = useState("midnight");
   const [layout, setLayout] = useState("bento");
+  const [accent, setAccent] = useState("#8b5cf6");
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+    <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
       {/* Controls */}
-      <div className="glass rounded-3xl p-5">
+      <div className="glass rounded-3xl p-4 sm:p-5">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">
           <MousePointerClick className="h-3.5 w-3.5" />
           Try it live — no signup
@@ -94,8 +97,10 @@ export function ThemePlayground() {
           ].map((opt) => (
             <button
               key={opt.id}
+              type="button"
+              aria-pressed={layout === opt.id}
               onClick={() => setLayout(opt.id)}
-              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all ${
+              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all focus-ring ${
                 layout === opt.id
                   ? "border-violet-400/50 bg-violet-500/15 text-white"
                   : "border-white/10 text-zinc-400 hover:border-white/20 hover:text-white"
@@ -116,9 +121,12 @@ export function ThemePlayground() {
             return (
               <button
                 key={t.id}
+                type="button"
+                aria-pressed={active}
+                aria-label={`Use ${t.name} theme`}
                 onClick={() => setTheme(t.id)}
                 title={t.name}
-                className={`group relative overflow-hidden rounded-xl border transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`group relative overflow-hidden rounded-xl border transition-all duration-200 hover:-translate-y-0.5 focus-ring ${
                   active ? "border-violet-400/70 ring-glow" : "border-white/10"
                 }`}
               >
@@ -138,26 +146,47 @@ export function ThemePlayground() {
               </button>
             );
           })}
-        <div className="mt-4 flex items-center gap-3">
-          <span className="text-xs font-medium text-zinc-400">Custom accent:</span>
-          <input
-            type="color"
-            value="#8b5cf6"
-            onChange={(e) => {
-              // Visual customization: changes preview accent dynamically
-              const previewEl = document.querySelector(".preview-glow");
-              if (previewEl) {
-                (previewEl as HTMLElement).style.background = `radial-gradient(circle at center, ${e.target.value}22, transparent 70%)`;
-              }
-            }}
-            className="h-8 w-12 rounded-lg border-0 bg-transparent p-0 cursor-pointer"
-          />
         </div>
+
+        <div className="mt-5 border-t border-white/[0.07] pt-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Accent color
+            </span>
+            <span className="font-mono text-[11px] text-zinc-500">{accent}</span>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {ACCENT_PRESETS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={`Set accent ${color}`}
+                aria-pressed={accent === color}
+                onClick={() => setAccent(color)}
+                className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-ring ${
+                  accent === color ? "border-white scale-110" : "border-white/15"
+                }`}
+                style={{ background: color }}
+              />
+            ))}
+            <label className="relative ml-auto inline-flex h-8 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white/5 transition-colors hover:border-white/30">
+              <span className="sr-only">Pick a custom accent color</span>
+              <input
+                type="color"
+                value={accent}
+                onChange={(e) => setAccent(e.target.value)}
+                className="h-12 w-14 cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
       {/* Mini browser preview */}
-      <div className="overflow-hidden rounded-3xl border border-white/10 bg-ink-900 shadow-[0_40px_100px_-30px_rgba(139,92,246,.4)]">
+      <div
+        className="overflow-hidden rounded-3xl border border-white/10 bg-ink-900 shadow-[0_40px_100px_-30px_rgba(139,92,246,.4)] transition-shadow duration-500"
+        style={{ boxShadow: `0 40px 100px -34px ${accent}66` }}
+      >
         <div className="flex items-center gap-2 border-b border-white/5 bg-ink-850 px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
@@ -166,7 +195,7 @@ export function ThemePlayground() {
             linkforge.page/maya
           </span>
         </div>
-        <div className="h-[560px] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="h-[520px] overflow-y-auto scrollbar-none sm:h-[560px]">
           <BioRenderer
             profile={{
               displayName: "Maya Rao",
@@ -174,6 +203,7 @@ export function ThemePlayground() {
               avatarUrl: null,
               theme,
               layout,
+              design: { accent },
             }}
             links={SAMPLE_LINKS}
             trackClicks={false}
