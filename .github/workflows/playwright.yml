@@ -24,7 +24,7 @@ permissions:
 jobs:
   e2e-smoke:
     name: Playwright E2E (Chromium)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:5432/linkforge_ci"
@@ -55,7 +55,7 @@ jobs:
       - name: Install Playwright & Chromium (isolated)
         run: |
           mkdir -p /tmp/pw
-          npm --prefix /tmp/pw install --no-save playwright@1.51.1
+          npm --prefix /tmp/pw install --no-save playwright@latest
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
 
       - name: Run Playwright smoke tests
