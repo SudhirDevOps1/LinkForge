@@ -1,0 +1,42 @@
+name: Version Check
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "package.json"
+      - ".release-please-manifest.json"
+      - "release-please-config.json"
+      - "scripts/version.py"
+  workflow_dispatch:
+
+concurrency:
+  group: version-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Verify Version SSOT
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check version consistency
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            python3 scripts/version.py check --tag "${GITHUB_REF_NAME}"
+          else
+            python3 scripts/version.py check
+          fi

@@ -1,0 +1,91 @@
+name: Nightly / Canary Pre-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Rolling pre-release channel"
+        required: true
+        type: choice
+        default: nightly
+        options:
+          - nightly
+          - canary
+
+concurrency:
+  group: prerelease-${{ inputs.channel }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish-prerelease:
+    name: Build & Publish ${{ inputs.channel }}
+    if: github.repository == 'SudhirDevOps1/LinkForge'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:5432/linkforge_ci"
+      BETTER_AUTH_SECRET: "ci-test-better-auth-secret-1234567890"
+      BETTER_AUTH_URL: "http://localhost:3000"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      DATABASE_PROVIDER: "postgres"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify tests & build
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+
+      - name: Package artifacts & checksums
+        run: |
+          mkdir -p release-dist
+          CHANNEL="${{ inputs.channel }}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          tar -czf "release-dist/linkforge-${CHANNEL}-${SHORT_SHA}-standalone.tar.gz" .next/standalone .next/static public
+          cd release-dist
+          sha256sum *.tar.gz > SHA256SUMS.txt
+          cd ..
+
+      - name: Move rolling tag (${{ inputs.channel }})
+        run: |
+          CHANNEL="${{ inputs.channel }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "${CHANNEL}" "${GITHUB_SHA}"
+          git push origin "refs/tags/${CHANNEL}" --force
+
+      - name: Publish rolling pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.channel }}
+          name: "LinkForge ${{ inputs.channel }} (${{ github.sha }})"
+          body: |
+            Automated rolling **${{ inputs.channel }}** pre-release built from \`${{ github.sha }}\`.
+            Not intended for production stability; see stable \`vX.Y.Z\` releases for production use.
+          prerelease: true
+          make_latest: "false"
+          files: |
+            release-dist/*.tar.gz
+            release-dist/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

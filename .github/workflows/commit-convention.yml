@@ -1,0 +1,98 @@
+name: Commit Convention
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: commit-convention-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate-pr-title:
+    name: Validate Colorful Conventional Commit Title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run validator self-test & validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          ALLOWED = {
+              "feat": "✨",
+              "fix": "🐛",
+              "refactor": "♻️",
+              "perf": "⚡",
+              "docs": "📚",
+              "test": "🧪",
+              "build": "🔧",
+              "ci": "🤖",
+              "style": "🎨",
+              "chore": "🧹",
+              "revert": "⏪",
+          }
+
+          PATTERN = re.compile(
+              r"^(feat|fix|refactor|perf|docs|test|build|ci|style|chore|revert)"
+              r"(?:\([a-z0-9._/-]+\))?!?: "
+              r"(\S+)\s+(.+)$"
+          )
+
+          def validate(title: str):
+              m = PATTERN.match(title.strip())
+              if not m:
+                  return False, "Must match `<type>(<scope>): <emoji> <description>` (emoji AFTER colon)"
+              ctype, emoji, desc = m.groups()
+              expected = ALLOWED[ctype]
+              if emoji != expected:
+                  return False, f"Type `{ctype}` requires emoji `{expected}`, got `{emoji}`"
+              if len(desc.strip()) < 3:
+                  return False, "Description must be at least 3 characters"
+              return True, "OK"
+
+          # Self-test valid & invalid examples
+          valid_cases = [
+              "feat(links): ✨ add smart short links",
+              "fix(auth): 🐛 handle expired passkey challenge",
+              "ci(actions): 🤖 add automated security suite",
+              "chore: 🧹 update dependencies",
+              "feat(api)!: ✨ drop legacy v0 endpoint",
+          ]
+          invalid_cases = [
+              "✨ feat: emoji before type",
+              "feat: missing emoji description",
+              "fix(auth): ✨ wrong emoji for fix",
+              "update stuff",
+              "feat(ui): ✨ ",
+          ]
+          for v in valid_cases:
+              ok, msg = validate(v)
+              assert ok, f"Expected valid: {v} ({msg})"
+          for inv in invalid_cases:
+              ok, _ = validate(inv)
+              assert not ok, f"Expected invalid: {inv}"
+          print("Validator self-test passed (5 valid, 5 invalid).")
+
+          # Validate actual PR title when triggered by pull_request
+          if os.environ.get("EVENT_NAME") == "pull_request":
+              pr_title = os.environ.get("PR_TITLE", "")
+              # Allow Release Please / Dependabot automated PRs
+              if pr_title.startswith("chore(main): release ") or pr_title.startswith("Bump "):
+                  print(f"Skipping automated PR title: {pr_title}")
+                  sys.exit(0)
+              ok, msg = validate(pr_title)
+              if not ok:
+                  print(f"::error::Invalid PR title: {pr_title!r} -> {msg}")
+                  print("Allowed emoji mapping:", ALLOWED)
+                  sys.exit(1)
+              print(f"Valid PR title: {pr_title}")
+          PY
