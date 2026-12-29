@@ -52,6 +52,8 @@ export default async function MediaKitPage({ params }: Ctx) {
     ctr: 0,
     countries: [] as Array<{ name: string; value: number }>,
     devices: [] as Array<{ name: string; value: number }>,
+    referrers: [] as Array<{ name: string; value: number }>,
+    utmSources: [] as Array<{ name: string; value: number }>,
   };
 
   try {
@@ -63,6 +65,8 @@ export default async function MediaKitPage({ params }: Ctx) {
       ctr: raw.totals.ctr,
       countries: raw.countries,
       devices: raw.devices,
+      referrers: raw.referrers,
+      utmSources: raw.utmSources,
     };
   } catch {}
 
@@ -90,6 +94,8 @@ export default async function MediaKitPage({ params }: Ctx) {
         ctr,
         countries,
         devices,
+        referrers: summary.referrers,
+        utmSources: summary.utmSources,
       }}
     />
   );

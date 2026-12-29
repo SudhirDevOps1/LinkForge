@@ -400,6 +400,22 @@ function SortableLinkRow({
           <QrCode className="h-4 w-4" />
         </button>
 
+        {/* 1-Click Copy Short Link /s/[code] */}
+        {link.shortCode ? (
+          <button
+            type="button"
+            onClick={async () => {
+              const shortUrl = `${window.location.origin}/s/${link.shortCode}`;
+              await navigator.clipboard.writeText(shortUrl).catch(() => {});
+              toast.success(`Copied ${shortUrl}`);
+            }}
+            title={`Copy short link /s/${link.shortCode}`}
+            className="rounded-xl px-2 py-1.5 text-[11px] font-mono text-violet-300 transition-colors hover:bg-violet-500/20 hover:text-violet-100 focus-ring"
+          >
+            /s/{link.shortCode}
+          </button>
+        ) : null}
+
         {/* Copy URL */}
         <button
           type="button"

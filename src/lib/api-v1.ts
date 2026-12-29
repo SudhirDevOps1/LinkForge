@@ -29,6 +29,8 @@ export function serializeV1Link(l: Link) {
     position: l.position,
     scheduledAt: isoOrNull(l.scheduledAt),
     expiresAt: isoOrNull(l.expiresAt),
+    shortCode: l.shortCode ?? null,
+    routingRules: l.routingRules ?? null,
     createdAt: isoOrNull(l.createdAt),
     updatedAt: isoOrNull(l.updatedAt),
   };

@@ -10,6 +10,8 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { autoMigrate } = await import("@/db/auto-migrate");
+  await autoMigrate().catch(() => {});
   const ctx = await getSessionUser();
   if (!ctx) redirect("/login?next=/dashboard");
   return (

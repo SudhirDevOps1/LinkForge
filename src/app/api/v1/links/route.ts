@@ -68,6 +68,8 @@ export const POST = async (req: Request) => {
       isSpotlight: input.isSpotlight ?? false,
       scheduledAt: toNullableDate(input.scheduledAt) ?? null,
       expiresAt: toNullableDate(input.expiresAt) ?? null,
+      shortCode: input.shortCode || null,
+      routingRules: input.routingRules ?? null,
       position: (agg?.max ?? -1) + 1,
     })
     .returning();

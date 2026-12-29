@@ -1,6 +1,8 @@
 <div align="center">
 
-<br/>
+<img src="public/github-banner.svg" alt="LinkForge — Open-Source Link-in-Bio, Creator Storefront & Blog Platform" width="100%" />
+
+<br/><br/>
 
 <img src="https://img.shields.io/badge/Next.js-16.4_Turbopack-black?style=for-the-badge&logo=next.js" alt="Next.js">
 <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">

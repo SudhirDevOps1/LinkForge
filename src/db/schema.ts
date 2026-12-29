@@ -421,6 +421,8 @@ export const subscribers = pgTable(
     status: text("status").notNull().default("active"),
     ipHash: text("ip_hash"),
     userAgent: text("user_agent"),
+    unsubscribeToken: text("unsubscribe_token"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -601,7 +603,121 @@ export const invitations = pgTable(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// 🎟️ Coupons — discount codes for Creator Storefront orders
+// ---------------------------------------------------------------------------
+export const coupons = pgTable(
+  "coupons",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    discountType: text("discount_type").notNull().default("percent"), // percent | flat
+    discountValue: integer("discount_value").notNull().default(0),
+    maxUses: integer("max_uses"),
+    usedCount: integer("used_count").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("coupons_profile_code_idx").on(t.profileId, t.code),
+    index("coupons_profile_idx").on(t.profileId),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// 🛒 Orders — Creator Storefront orders & digital product fulfillment
+// ---------------------------------------------------------------------------
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    linkId: uuid("link_id").references(() => links.id, { onDelete: "set null" }),
+    bumpLinkId: uuid("bump_link_id").references(() => links.id, { onDelete: "set null" }),
+    buyerEmail: text("buyer_email").notNull(), // encrypted via db-cipher
+    amountCents: integer("amount_cents").notNull().default(0),
+    currency: text("currency").notNull().default("INR"),
+    status: text("status").notNull().default("pending"), // pending | paid | failed | refunded
+    provider: text("provider").notNull().default("upi"), // razorpay | stripe | upi
+    providerOrderId: text("provider_order_id"),
+    providerPaymentId: text("provider_payment_id"),
+    couponCode: text("coupon_code"),
+    downloadTokenHash: text("download_token_hash"),
+    downloadExpiresAt: timestamp("download_expires_at", { withTimezone: true }),
+    downloadCount: integer("download_count").notNull().default(0),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("orders_profile_idx").on(t.profileId, t.createdAt),
+    uniqueIndex("orders_download_hash_idx").on(t.downloadTokenHash),
+    index("orders_provider_order_idx").on(t.providerOrderId),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// 📨 Webhook Deliveries — audit log, exponential backoff retry & replay
+// ---------------------------------------------------------------------------
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    webhookId: uuid("webhook_id")
+      .notNull()
+      .references(() => webhooks.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    payload: jsonb("payload").notNull(),
+    status: text("status").notNull().default("pending"), // success | failed | pending
+    statusCode: integer("status_code"),
+    responseSnippet: text("response_snippet").notNull().default(""),
+    latencyMs: integer("latency_ms"),
+    attempts: integer("attempts").notNull().default(1),
+    nextRetryAt: timestamp("next_retry_at", { withTimezone: true }),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("webhook_deliveries_profile_idx").on(t.profileId, t.createdAt),
+    index("webhook_deliveries_retry_idx").on(t.status, t.nextRetryAt),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// 📣 Broadcasts — newsletter campaigns sent to active subscribers
+// ---------------------------------------------------------------------------
+export const broadcasts = pgTable(
+  "broadcasts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    status: text("status").notNull().default("draft"), // draft | sending | sent
+    recipientCount: integer("recipient_count").notNull().default(0),
+    sentCount: integer("sent_count").notNull().default(0),
+    failedCount: integer("failed_count").notNull().default(0),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("broadcasts_profile_idx").on(t.profileId, t.createdAt)],
+);
+
 // ---- Inferred types --------------------------------------------------------
+export type Coupon = typeof coupons.$inferSelect;
+export type Order = typeof orders.$inferSelect;
+export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
+export type Broadcast = typeof broadcasts.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;

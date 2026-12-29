@@ -33,6 +33,8 @@ describe("serializeV1Link", () => {
     position: 0,
     scheduledAt: null,
     expiresAt: null,
+    shortCode: "portfolio",
+    routingRules: { device: { ios: "https://apps.apple.com/app/id123" } },
     createdAt: new Date("2026-01-02T03:04:05.000Z"),
     updatedAt: new Date("2026-01-03T03:04:05.000Z"),
   } as unknown as Link;
@@ -49,6 +51,8 @@ describe("serializeV1Link", () => {
       position: 0,
       scheduledAt: null,
       expiresAt: null,
+      shortCode: "portfolio",
+      routingRules: { device: { ios: "https://apps.apple.com/app/id123" } },
       createdAt: "2026-01-02T03:04:05.000Z",
       updatedAt: "2026-01-03T03:04:05.000Z",
     });

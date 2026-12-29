@@ -44,6 +44,8 @@ interface MediaKitProps {
     ctr: number;
     countries: Array<{ name: string; value: number }>;
     devices: Array<{ name: string; value: number }>;
+    referrers?: Array<{ name: string; value: number }>;
+    utmSources?: Array<{ name: string; value: number }>;
   };
 }
 

@@ -360,6 +360,8 @@ export const subscribers = sqliteTable(
     status: text("status").notNull().default("active"),
     ipHash: text("ip_hash"),
     userAgent: text("user_agent"),
+    unsubscribeToken: text("unsubscribe_token"),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
     createdAt: ts("created_at"),
   },
   (t) => [
@@ -505,5 +507,103 @@ export const invitations = sqliteTable(
     index("invitations_org_idx").on(t.organizationId),
     index("invitations_email_idx").on(t.email),
   ],
+);
+
+export const coupons = sqliteTable(
+  "coupons",
+  {
+    id: id(),
+    profileId: uuidCol("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    discountType: text("discount_type").notNull().default("percent"),
+    discountValue: integer("discount_value").notNull().default(0),
+    maxUses: integer("max_uses"),
+    usedCount: integer("used_count").notNull().default(0),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    createdAt: ts("created_at"),
+  },
+  (t) => [
+    uniqueIndex("coupons_profile_code_idx").on(t.profileId, t.code),
+    index("coupons_profile_idx").on(t.profileId),
+  ],
+);
+
+export const orders = sqliteTable(
+  "orders",
+  {
+    id: id(),
+    profileId: uuidCol("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    linkId: uuidCol("link_id").references(() => links.id, { onDelete: "set null" }),
+    bumpLinkId: uuidCol("bump_link_id").references(() => links.id, { onDelete: "set null" }),
+    buyerEmail: text("buyer_email").notNull(),
+    amountCents: integer("amount_cents").notNull().default(0),
+    currency: text("currency").notNull().default("INR"),
+    status: text("status").notNull().default("pending"),
+    provider: text("provider").notNull().default("upi"),
+    providerOrderId: text("provider_order_id"),
+    providerPaymentId: text("provider_payment_id"),
+    couponCode: text("coupon_code"),
+    downloadTokenHash: text("download_token_hash"),
+    downloadExpiresAt: integer("download_expires_at", { mode: "timestamp_ms" }),
+    downloadCount: integer("download_count").notNull().default(0),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+    createdAt: ts("created_at"),
+  },
+  (t) => [
+    index("orders_profile_idx").on(t.profileId, t.createdAt),
+    uniqueIndex("orders_download_hash_idx").on(t.downloadTokenHash),
+    index("orders_provider_order_idx").on(t.providerOrderId),
+  ],
+);
+
+export const webhookDeliveries = sqliteTable(
+  "webhook_deliveries",
+  {
+    id: id(),
+    webhookId: uuidCol("webhook_id")
+      .notNull()
+      .references(() => webhooks.id, { onDelete: "cascade" }),
+    profileId: uuidCol("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    payload: text("payload", { mode: "json" }).notNull(),
+    status: text("status").notNull().default("pending"),
+    statusCode: integer("status_code"),
+    responseSnippet: text("response_snippet").notNull().default(""),
+    latencyMs: integer("latency_ms"),
+    attempts: integer("attempts").notNull().default(1),
+    nextRetryAt: integer("next_retry_at", { mode: "timestamp_ms" }),
+    lastAttemptAt: ts("last_attempt_at"),
+    createdAt: ts("created_at"),
+  },
+  (t) => [
+    index("webhook_deliveries_profile_idx").on(t.profileId, t.createdAt),
+    index("webhook_deliveries_retry_idx").on(t.status, t.nextRetryAt),
+  ],
+);
+
+export const broadcasts = sqliteTable(
+  "broadcasts",
+  {
+    id: id(),
+    profileId: uuidCol("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    status: text("status").notNull().default("draft"),
+    recipientCount: integer("recipient_count").notNull().default(0),
+    sentCount: integer("sent_count").notNull().default(0),
+    failedCount: integer("failed_count").notNull().default(0),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("broadcasts_profile_idx").on(t.profileId, t.createdAt)],
 );
 

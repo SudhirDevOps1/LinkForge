@@ -7,10 +7,11 @@
 import { createHash } from "crypto";
 import { and, eq, or } from "drizzle-orm";
 import { encryptEmail } from "@/lib/db-cipher";
+import { randomToken } from "@/lib/crypto";
 import { z } from "zod";
 import { db } from "@/db";
 import { autoMigrate } from "@/db/auto-migrate";
-import { profiles, subscribers } from "@/db/schema";
+import { links, mailOutbox, profiles, subscribers } from "@/db/schema";
 import { ApiError, guardRateLimitDual, handle, json, parseOrThrow } from "@/lib/api";
 import { verifyEmailMx } from "@/lib/email-verifier";
 import { verifyAltchaSolution } from "@/lib/altcha";
@@ -20,13 +21,14 @@ const subscribeSchema = z.object({
   slug: z.string().trim().min(1).max(100),
   email: z.string().trim().email().min(5).max(254),
   altcha: z.string().trim().optional(),
+  linkId: z.string().uuid().optional(),
 });
 
 export const POST = handle(async (req: Request) => {
   // Auto-migrate ensures subscribers table exists on Neon / Postgres / SQLite
   await autoMigrate();
 
-  const { slug, email, altcha } = parseOrThrow(
+  const { slug, email, altcha, linkId } = parseOrThrow(
     subscribeSchema,
     await req.json().catch(() => ({}))
   );
@@ -100,14 +102,39 @@ export const POST = handle(async (req: Request) => {
     });
   }
 
-  // 5. Insert new subscriber
+  // 5. Insert new subscriber (with unsubscribe token for GDPR / RFC 8058)
+  const unsubscribeToken = randomToken(16);
   await db.insert(subscribers).values({
     profileId: profile.id,
     email: encEmail,
     status: "active",
     ipHash,
     userAgent,
+    unsubscribeToken,
   });
+
+  // 5.0 Auto-deliver lead magnet download link via mailOutbox when linkId provided
+  if (linkId) {
+    const [leadLink] = await db
+      .select({ title: links.title, url: links.url })
+      .from(links)
+      .where(and(eq(links.id, linkId), eq(links.profileId, profile.id)))
+      .limit(1);
+    if (leadLink) {
+      await db.insert(mailOutbox).values({
+        toEmail: verification.email,
+        subject: `🎁 Your free resource from ${profile.displayName}: ${leadLink.title}`,
+        body: [
+          `Hi there,`,
+          ``,
+          `Thanks for subscribing to ${profile.displayName}! Here is your free download:`,
+          leadLink.url,
+          ``,
+          `Enjoy!`,
+        ].join("\n"),
+      }).catch(() => {});
+    }
+  }
 
   // 5.1 Trigger Webhook notification to Stoat, Discord, Slack, and Google Sheets
   triggerWebhooks(profile.id, "subscribe", {

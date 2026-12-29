@@ -3,14 +3,17 @@
 // Har request `X-LinkForge-Signature: <hmac-sha256-hex>` header ke saath jati
 // hai — receiver apne secret se verify kar sakta hai.
 // =============================================================================
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { webhooks } from "@/db/schema";
+import { autoMigrate } from "@/db/auto-migrate";
+import { webhookDeliveries, webhooks } from "@/db/schema";
 import { hmacSha256Hex } from "@/lib/crypto";
 import { safeFetch } from "@/lib/outbound";
 
+export type WebhookEventType = "click" | "view" | "test" | "inquiry" | "subscribe" | "order.paid";
+
 export interface WebhookPayload {
-  event: "click" | "view" | "test" | "inquiry" | "subscribe";
+  event: WebhookEventType;
   timestamp: string;
   data: Record<string, unknown>;
 }
@@ -231,15 +234,27 @@ function formatPayloadForUrl(
 
 /**
  * Single delivery attempt — SSRF-safe (https-only, DNS-pinned, platform-aware).
- * Returns true on 2xx, false otherwise.
+ * Returns detailed telemetry for audit logging and exponential backoff retries.
  */
-async function attempt(url: string, secret: string, payload: WebhookPayload): Promise<boolean> {
+interface AttemptResult {
+  ok: boolean;
+  statusCode: number | null;
+  responseSnippet: string;
+  latencyMs: number;
+}
+
+async function attemptDetailed(
+  url: string,
+  secret: string,
+  payload: WebhookPayload,
+): Promise<AttemptResult> {
   const { targetUrl, body, headers, followSafeRedirects } = formatPayloadForUrl(url, payload);
   const finalHeaders: Record<string, string> = {
     ...headers,
     "X-LinkForge-Signature": hmacSha256Hex(secret, body),
   };
 
+  const startedAt = Date.now();
   try {
     const res = await safeFetch(targetUrl, {
       method: "POST",
@@ -248,34 +263,41 @@ async function attempt(url: string, secret: string, payload: WebhookPayload): Pr
       timeoutMs: 6_000,
       followSafeRedirects,
     });
-    // Response body drain karo taaki socket reuse ho sake
-    await res.arrayBuffer().catch(() => undefined);
-    return res.ok;
+    const text = await res.text().catch(() => "");
+    return {
+      ok: res.ok,
+      statusCode: res.status,
+      responseSnippet: text.slice(0, 500),
+      latencyMs: Date.now() - startedAt,
+    };
   } catch (err) {
-    console.warn(`[webhooks] attempt failed → ${targetUrl}:`, (err as Error).message);
-    return false;
+    const message = (err as Error).message || "Connection failed";
+    console.warn(`[webhooks] attempt failed → ${targetUrl}:`, message);
+    return {
+      ok: false,
+      statusCode: null,
+      responseSnippet: message.slice(0, 500),
+      latencyMs: Date.now() - startedAt,
+    };
   }
 }
 
-const RETRY_DELAYS_MS = [500, 2_000]; // 1 initial + 2 retries = 3 attempts
+const BACKOFF_MINUTES = [1, 5, 30, 120]; // exponential retry schedule (max 5 attempts)
 
-async function deliver(url: string, secret: string, payload: WebhookPayload) {
-  for (let i = 0; i <= RETRY_DELAYS_MS.length; i++) {
-    if (await attempt(url, secret, payload)) return;
-    if (i < RETRY_DELAYS_MS.length) {
-      await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[i]));
-    }
-  }
-  console.warn(`[webhooks] delivery failed after 3 attempts → ${url}`);
+function computeNextRetry(attempts: number): Date | null {
+  if (attempts >= BACKOFF_MINUTES.length + 1) return null;
+  const mins = BACKOFF_MINUTES[attempts - 1] ?? 120;
+  return new Date(Date.now() + mins * 60_000);
 }
 
-/** Profile ke saare active webhooks ko event bhejo (non-blocking). */
+/** Profile ke saare active webhooks ko event bhejo + delivery audit log save karo. */
 export async function triggerWebhooks(
   profileId: string,
-  event: "click" | "view" | "test" | "inquiry" | "subscribe",
+  event: WebhookEventType,
   data: Record<string, unknown>,
 ): Promise<void> {
   try {
+    await autoMigrate();
     const hooks = await db
       .select()
       .from(webhooks)
@@ -288,10 +310,74 @@ export async function triggerWebhooks(
     const targets = hooks.filter(
       (h) => h.isActive && h.events.split(",").map((e) => e.trim()).includes(event),
     );
-    await Promise.allSettled(targets.map((h) => deliver(h.url, h.secret, payload)));
+    await Promise.allSettled(
+      targets.map(async (h) => {
+        const res = await attemptDetailed(h.url, h.secret, payload);
+        try {
+          await db.insert(webhookDeliveries).values({
+            id: crypto.randomUUID(),
+            webhookId: h.id,
+            profileId,
+            event,
+            payload,
+            status: res.ok ? "success" : "failed",
+            statusCode: res.statusCode,
+            responseSnippet: res.responseSnippet,
+            latencyMs: res.latencyMs,
+            attempts: 1,
+            nextRetryAt: res.ok ? null : computeNextRetry(1),
+            lastAttemptAt: new Date(),
+          });
+        } catch (logErr) {
+          console.warn("[webhooks] delivery log insert skipped:", (logErr as Error).message);
+        }
+      }),
+    );
   } catch (err) {
     console.warn("[webhooks] trigger error:", (err as Error).message);
   }
+}
+
+/** Replays a stored webhook delivery (manual button or cron retry worker). */
+export async function replayWebhookDelivery(
+  deliveryId: string,
+  profileId?: string,
+): Promise<{ found: boolean; success: boolean; statusCode: number | null; latencyMs: number; responseSnippet?: string }> {
+  await autoMigrate();
+  const whereClause = profileId
+    ? and(eq(webhookDeliveries.id, deliveryId), eq(webhookDeliveries.profileId, profileId))
+    : eq(webhookDeliveries.id, deliveryId);
+  const [delivery] = await db.select().from(webhookDeliveries).where(whereClause).limit(1);
+  if (!delivery) {
+    return { found: false, success: false, statusCode: null, latencyMs: 0 };
+  }
+  const [hook] = await db.select().from(webhooks).where(eq(webhooks.id, delivery.webhookId)).limit(1);
+  if (!hook) {
+    return { found: false, success: false, statusCode: null, latencyMs: 0 };
+  }
+
+  const res = await attemptDetailed(hook.url, hook.secret, delivery.payload as WebhookPayload);
+  const nextAttempts = (delivery.attempts ?? 1) + 1;
+  await db
+    .update(webhookDeliveries)
+    .set({
+      status: res.ok ? "success" : "failed",
+      statusCode: res.statusCode,
+      responseSnippet: res.responseSnippet,
+      latencyMs: res.latencyMs,
+      attempts: nextAttempts,
+      nextRetryAt: res.ok ? null : computeNextRetry(nextAttempts),
+      lastAttemptAt: new Date(),
+    })
+    .where(eq(webhookDeliveries.id, delivery.id));
+
+  return {
+    found: true,
+    success: res.ok,
+    statusCode: res.statusCode,
+    latencyMs: res.latencyMs,
+    responseSnippet: res.responseSnippet,
+  };
 }
 
 export interface WebhookTestResult {

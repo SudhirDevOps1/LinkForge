@@ -86,6 +86,37 @@ export function DigitalCheckoutDrawer({
     upiIntentUrl,
   )}`;
 
+  async function solveAltchaClient(): Promise<string | undefined> {
+    const chRes = await fetch("/api/auth/altcha", { cache: "no-store" });
+    if (!chRes.ok) return undefined;
+    const ch = (await chRes.json()) as {
+      algorithm: string;
+      challenge: string;
+      maxnumber: number;
+      salt: string;
+      signature: string;
+    };
+    const encoder = new TextEncoder();
+    for (let n = 0; n <= ch.maxnumber; n++) {
+      const hashBuf = await crypto.subtle.digest("SHA-256", encoder.encode(`${ch.salt}${n}`));
+      const hashHex = Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      if (hashHex === ch.challenge) {
+        return btoa(
+          JSON.stringify({
+            algorithm: ch.algorithm,
+            challenge: ch.challenge,
+            number: n,
+            salt: ch.salt,
+            signature: ch.signature,
+          }),
+        );
+      }
+    }
+    return undefined;
+  }
+
   async function handleClaimFreebie(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || !email.includes("@")) {
@@ -94,10 +125,16 @@ export function DigitalCheckoutDrawer({
     }
     setSubmitting(true);
     try {
+      const altcha = await solveAltchaClient().catch(() => undefined);
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, email: email.trim() }),
+        body: JSON.stringify({
+          slug,
+          email: email.trim(),
+          linkId: item?.id,
+          ...(altcha ? { altcha } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok && !data.alreadySubscribed) {
