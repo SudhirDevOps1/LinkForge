@@ -13,6 +13,7 @@ import {
   parseOrThrow,
 } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
+import { decryptField, encryptField } from "@/lib/db-cipher";
 import { getStorage } from "@/lib/storage";
 import { mediaFileUpdateSchema } from "@/lib/validations";
 
@@ -35,11 +36,17 @@ export const PATCH = handle(async (req: Request, ctx: Ctx) => {
 
   const [updated] = await db
     .update(mediaFiles)
-    .set({ fileName: input.fileName.trim() })
+    .set({ fileName: encryptField(input.fileName.trim()) })
     .where(eq(mediaFiles.id, id))
     .returning();
 
-  return json({ file: updated });
+  return json({
+    file: {
+      ...updated,
+      fileName: decryptField(updated.fileName),
+      storageKey: decryptField(updated.storageKey),
+    },
+  });
 });
 
 export const DELETE = handle(async (req: Request, ctx: Ctx) => {

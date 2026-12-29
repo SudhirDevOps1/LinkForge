@@ -6,6 +6,7 @@ import { storageProvider } from "@/config/storage.config";
 import { db } from "@/db";
 import { mediaFiles } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
+import { decryptField } from "@/lib/db-cipher";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,18 @@ export default async function MediaPage() {
 
   return (
     <MediaManager
-      initialFiles={files.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() }))}
+      initialFiles={files.map((f) => {
+        const decKey = decryptField(f.storageKey);
+        const decName = decryptField(f.fileName);
+        const proxyUrl = `/api/storage/file/${decKey}`;
+        return {
+          ...f,
+          fileName: decName,
+          storageKey: decKey,
+          url: f.storageProvider === "b2" || !f.url.startsWith("http") ? proxyUrl : f.url,
+          createdAt: f.createdAt.toISOString(),
+        };
+      })}
       providerLabel={PROVIDER_LABELS[storageProvider] ?? storageProvider}
     />
   );
