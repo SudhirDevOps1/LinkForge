@@ -1,0 +1,11 @@
+title = "LinkForge Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore placeholder example values in documented env templates"
+paths = [
+  '''^\.env\.example$''',
+  '''^\.env\.docker\.example$''',
+]
