@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [0.3.0](https://github.com/SudhirDevOps1/LinkForge/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### ✨ Features
+
+* **scraper:** ✨ add bio importer, bulk scraper, product meta, 24h cache, and auto-sync widgets ([#24](https://github.com/SudhirDevOps1/LinkForge/issues/24)) ([2a6d1ce](https://github.com/SudhirDevOps1/LinkForge/commit/2a6d1cea2138eca9b9b3966d56c50430ea8bb0ce))
+
 ## [0.2.0](https://github.com/SudhirDevOps1/LinkForge/compare/v0.1.0...v0.2.0) (2026-12-30)
 
 
