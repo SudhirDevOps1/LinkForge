@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Run Release Please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
@@ -35,7 +35,7 @@ jobs:
 
       - name: Dispatch CI on new Release PR
         if: steps.release.outputs.pr_created == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const pr = JSON.parse('${{ steps.release.outputs.pr }}');
@@ -50,7 +50,7 @@ jobs:
 
       - name: Dispatch Release Build on published tag
         if: steps.release.outputs.release_created == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const tag = '${{ steps.release.outputs.tag_name }}';
