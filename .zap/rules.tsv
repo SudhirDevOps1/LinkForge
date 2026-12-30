@@ -1,0 +1,5 @@
+# OWASP ZAP Baseline Rules (.zap/rules.tsv)
+# Format: <rule_id>\t<IGNORE|WARN|FAIL>\t<optional description>
+# Keep real HIGH/MEDIUM findings visible — only document verified false positives here.
+# Example:
+# 10096	WARN	Timestamp Disclosure - Unix (common in Next.js build IDs)
