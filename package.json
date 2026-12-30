@@ -73,8 +73,6 @@
     "postcss": "^8.5.28",
     "terser": "^5.51.3",
     "zod": "^4.6.7",
-    "@esbuild-kit/core-utils": {
-      "esbuild": "^0.25.0"
-    }
+    "@esbuild-kit/core-utils>esbuild": "^0.25.0"
   }
 }
