@@ -2,6 +2,7 @@
 import { ApiError, assertSameOrigin, guardRateLimit, handle, json } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { safeFetch } from "@/lib/outbound";
+import { extractProductMeta } from "@/lib/scraper";
 import { decodeHtmlEntities } from "@/lib/html-text";
 import { hostMatches } from "@/lib/url";
 
@@ -211,6 +212,7 @@ export const POST = handle(async (req: Request) => {
     }
 
     const html = await res.text();
+    const product = extractProductMeta(html);
 
     // Regex extraction for speed and zero heavy dependencies
     const ogTitle =
@@ -291,6 +293,8 @@ export const POST = handle(async (req: Request) => {
       favicon: cleanFavicon,
       detectedType,
       detectedIcon,
+      price: product.price,
+      currency: product.currency,
     });
   } catch (scrapeErr) {
     // If external site blocks or times out, return basic hostname metadata safely

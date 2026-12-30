@@ -28,6 +28,7 @@ function sampleLink(partial: Partial<Link> & { title: string; url: string }): Li
     expiresAt: null,
     shortCode: null,
     routingRules: null,
+    syncConfig: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...partial,

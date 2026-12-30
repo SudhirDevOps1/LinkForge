@@ -25,10 +25,11 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { BrandIcon } from "./icons";
+import { BioBulkImporter } from "./bio-bulk-importer";
 import { GithubIntegration } from "./github-integration";
 import { cn } from "./ui";
 
-type TabId = "youtube" | "spotify" | "newsletter" | "store" | "booking" | "community" | "github";
+type TabId = "youtube" | "spotify" | "newsletter" | "store" | "booking" | "community" | "github" | "import";
 
 interface LessonItem {
   id: string;
@@ -508,6 +509,19 @@ export function IntegrationsHub({ defaultGithubUser = "SudhirDevOps1" }: { defau
         >
           <BrandIcon id="github" className="h-4 w-4 text-white" />
           <span>GitHub Repos</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("import")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer shrink-0",
+            activeTab === "import"
+              ? "bg-gradient-to-r from-violet-600/30 to-fuchsia-600/30 text-white border border-violet-500/40 shadow-lg shadow-violet-500/10"
+              : "bg-white/5 text-zinc-400 border border-white/5 hover:bg-white/10 hover:text-zinc-200",
+          )}
+        >
+          <Sparkles className="h-4 w-4 text-fuchsia-300" />
+          <span>Import &amp; Bulk</span>
         </button>
       </div>
 
@@ -1114,6 +1128,9 @@ export function IntegrationsHub({ defaultGithubUser = "SudhirDevOps1" }: { defau
           <GithubIntegration defaultUsername={defaultGithubUser} />
         </div>
       )}
+
+      {/* 8. 1-CLICK BIO IMPORTER & BULK URL PASTE */}
+      {activeTab === "import" && <BioBulkImporter />}
     </div>
   );
 }

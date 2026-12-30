@@ -14,6 +14,7 @@ import {
   events,
   mailOutbox,
   passwordResetTokens,
+  scrapeCache,
   sessions,
   uploadTickets,
   webhookDeliveries,
@@ -44,6 +45,7 @@ async function runCleanup(req: Request) {
     ["uploadTickets", () => db.delete(uploadTickets).where(lt(uploadTickets.expiresAt, nowDate))],
     ["sessions", () => db.delete(sessions).where(lt(sessions.expiresAt, nowDate))],
     ["passwordResetTokens", () => db.delete(passwordResetTokens).where(lt(passwordResetTokens.expiresAt, nowDate))],
+    ["scrapeCache", () => db.delete(scrapeCache).where(lt(scrapeCache.expiresAt, nowDate))],
     [
       "mailOutbox",
       () => db.delete(mailOutbox).where(and(isNotNull(mailOutbox.sentAt), lt(mailOutbox.createdAt, mailCutoff))),

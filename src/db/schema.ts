@@ -189,6 +189,8 @@ export const links = pgTable(
     // 🔀 Smart Short Link & Targeting (Dub.co style)
     shortCode: text("short_code"),
     routingRules: jsonb("routing_rules"),
+    // 🔄 Optional Auto-Sync Widget config (YouTube RSS / GitHub stars / RSS)
+    syncConfig: jsonb("sync_config"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -713,7 +715,23 @@ export const broadcasts = pgTable(
   (t) => [index("broadcasts_profile_idx").on(t.profileId, t.createdAt)],
 );
 
+// ---------------------------------------------------------------------------
+// 🕸️ Scrape Cache — 24h TTL per-URL metadata & bio-import cache
+// ---------------------------------------------------------------------------
+export const scrapeCache = pgTable(
+  "scrape_cache",
+  {
+    urlHash: text("url_hash").primaryKey(),
+    url: text("url").notNull(),
+    payload: jsonb("payload").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("scrape_cache_expires_idx").on(t.expiresAt)],
+);
+
 // ---- Inferred types --------------------------------------------------------
+export type ScrapeCacheEntry = typeof scrapeCache.$inferSelect;
 export type Coupon = typeof coupons.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;

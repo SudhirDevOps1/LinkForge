@@ -361,6 +361,7 @@ const PG_MIGRATIONS = [
   `ALTER TABLE "links" ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone;`,
   `ALTER TABLE "links" ADD COLUMN IF NOT EXISTS "short_code" text;`,
   `ALTER TABLE "links" ADD COLUMN IF NOT EXISTS "routing_rules" jsonb;`,
+  `ALTER TABLE "links" ADD COLUMN IF NOT EXISTS "sync_config" jsonb;`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "links_short_code_idx" ON "links" ("short_code");`,
   `ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "utm_source" text NOT NULL DEFAULT '';`,
   `ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "utm_medium" text NOT NULL DEFAULT '';`,
@@ -436,6 +437,14 @@ const PG_MIGRATIONS = [
     "created_at" timestamp with time zone NOT NULL DEFAULT now()
   );`,
   `CREATE INDEX IF NOT EXISTS "broadcasts_profile_idx" ON "broadcasts" ("profile_id", "created_at");`,
+  `CREATE TABLE IF NOT EXISTS "scrape_cache" (
+    "url_hash" text PRIMARY KEY NOT NULL,
+    "url" text NOT NULL,
+    "payload" jsonb NOT NULL,
+    "expires_at" timestamp with time zone NOT NULL,
+    "created_at" timestamp with time zone NOT NULL DEFAULT now()
+  );`,
+  `CREATE INDEX IF NOT EXISTS "scrape_cache_expires_idx" ON "scrape_cache" ("expires_at");`,
 ];
 
 const SQLITE_MIGRATIONS = [
@@ -774,6 +783,7 @@ const SQLITE_MIGRATIONS = [
   `ALTER TABLE "links" ADD COLUMN "expires_at" integer;`,
   `ALTER TABLE "links" ADD COLUMN "short_code" text;`,
   `ALTER TABLE "links" ADD COLUMN "routing_rules" text;`,
+  `ALTER TABLE "links" ADD COLUMN "sync_config" text;`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "links_short_code_idx" ON "links" ("short_code");`,
   `ALTER TABLE "events" ADD COLUMN "utm_source" text NOT NULL DEFAULT '';`,
   `ALTER TABLE "events" ADD COLUMN "utm_medium" text NOT NULL DEFAULT '';`,
@@ -849,6 +859,14 @@ const SQLITE_MIGRATIONS = [
     "created_at" integer NOT NULL
   );`,
   `CREATE INDEX IF NOT EXISTS "broadcasts_profile_idx" ON "broadcasts" ("profile_id", "created_at");`,
+  `CREATE TABLE IF NOT EXISTS "scrape_cache" (
+    "url_hash" text PRIMARY KEY NOT NULL,
+    "url" text NOT NULL,
+    "payload" text NOT NULL,
+    "expires_at" integer NOT NULL,
+    "created_at" integer NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS "scrape_cache_expires_idx" ON "scrape_cache" ("expires_at");`,
 ];
 
 // Runtime caching: Ek serverless cold start mein sirf ek baar execute ho
