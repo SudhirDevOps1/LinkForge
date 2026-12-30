@@ -13,7 +13,7 @@ LinkForge is engineered to run seamlessly across any cloud platform with zero co
 | **Netlify** | Neon, Supabase, Turso | Backblaze B2, AWS S3 | Netlify Serverless Functions | Neon + B2 |
 | **Railway** | Managed Postgres | Backblaze B2, AWS S3, MinIO | Containerized Node.js Service | Railway Postgres + B2 |
 | **Render** | Managed Postgres | Backblaze B2, AWS S3 | Managed Web Service | Render Postgres + B2 |
-| **Docker / VPS** | Local Postgres / SQLite | Local Disk, MinIO, S3 | Self-Hosted Container | Docker Compose (All-in-one) |
+| **Docker / VPS** | PostgreSQL / Neon / Supabase / Turso | Local Disk, MinIO, S3, B2, R2 | Self-Hosted Container | Prebuilt GHCR image + Compose profiles ([Docker Guide](docker.md)) |
 
 ---
 
@@ -75,19 +75,46 @@ netlify deploy --prod
 3. Railway automatically injects `DATABASE_URL`. Set `DATABASE_PROVIDER=postgres`.
 4. Deploy the service.
 
-### 5. Docker & Docker Compose (Self-Hosted)
+### 5. Docker & Docker Compose (Self-Hosted / GHCR)
 
-A production-ready `Dockerfile` and `docker-compose.yml` are included in the repository.
+Every GitHub release publishes a production image to GHCR:
 
-```bash
-# Start LinkForge with local PostgreSQL:
-docker compose up -d
+```text
+ghcr.io/sudhirdevops1/linkforge:latest   # latest stable release
+ghcr.io/sudhirdevops1/linkforge:v0.2.0   # exact release tag
+ghcr.io/sudhirdevops1/linkforge:0.2.0    # same without "v"
+ghcr.io/sudhirdevops1/linkforge:0.2      # latest patch of minor (stable)
+ghcr.io/sudhirdevops1/linkforge:sha-xxxxxxx
 ```
 
-To include the development mail catcher profile:
+**Fastest path (prebuilt image + local PostgreSQL):**
+
 ```bash
-docker compose --profile mail up -d
+cp .env.docker.example .env     # edit AUTH_SECRET / BETTER_AUTH_SECRET first
+docker compose pull app
+docker compose --profile postgres up -d
+curl -fsS http://localhost:3000/api/health
 ```
+
+**Plain `docker run` (external DB + storage):**
+
+```bash
+docker run -d --name linkforge -p 3000:3000 --env-file .env \
+  -v linkforge-uploads:/data/uploads \
+  ghcr.io/sudhirdevops1/linkforge:latest
+```
+
+**Other Compose profiles:**
+
+```bash
+docker compose --profile postgres up -d        # app + PostgreSQL
+docker compose --profile minio up -d           # app + MinIO (self-hosted S3)
+docker compose --profile mail up -d            # app + MailHog (dev email UI)
+docker compose --profile full up -d            # app + Postgres + MinIO + MailHog
+docker compose --profile postgres up -d --build  # build from local Dockerfile
+```
+
+Pin a version with `LINKFORGE_VERSION=0.2.0` in `.env`. For secrets, persistent volumes, backups, upgrades/rollbacks, reverse proxy/HTTPS, ARM64, and troubleshooting, see the full **[Docker & Self-Hosting Guide](docker.md)**.
 
 ---
 

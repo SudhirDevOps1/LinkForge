@@ -55,7 +55,7 @@ Next.js App Router (Node runtime route handlers, some edge-compatible paths)
 | `src/config/` | `auth.config.ts`, `db.config.ts`, `storage.config.ts` provider resolution |
 | `src/db/` | `schema.ts` (PostgreSQL), `schema.sqlite.ts`, `index.ts` (provider-aware Drizzle client), `auto-migrate.ts`, `providers/` |
 | `scripts/` | `auto-migrate.ts`, `cleanup-uploads.ts`, SQL reset helpers |
-| `tests/` | Vitest pure-unit suites (12 files / 179 tests) |
+| `tests/` | Vitest pure-unit suites (17 files / 229 tests) |
 | `docs/` | This documentation set |
 | `next.config.ts` | Security headers, CSP (dev vs prod eval), poweredByHeader off, image config |
 

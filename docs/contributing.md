@@ -8,6 +8,7 @@ Thanks for helping improve LinkForge! This guide covers the local workflow, conv
 
 - **Package manager:** `pnpm` only (never `npm` or `yarn`). pnpm 12+ recommended.
 - **Node.js:** 22+ (CI, Docker and `.nvmrc` use Node 26 LTS).
+- **Docker (optional):** run `docker build -t linkforge:local .` to verify the container; releases publish to GHCR via `build.yml` (see [Docker Guide](docker.md)).
 - **Git:** work on a feature branch from `main`, keep commits focused.
 
 ```bash
@@ -79,7 +80,7 @@ pnpm test
 pnpm lint
 ```
 
-- `pnpm test` runs `vitest run` — 12 files / 179 tests currently, all pure unit tests (no database, no network). Keeping them deterministic and fast is a project goal.
+- `pnpm test` runs `vitest run` — 17 files / 229 tests currently, all pure unit tests (no database, no network). Keeping them deterministic and fast is a project goal.
 - When adding pure logic (parsers, serializers, validators, batch helpers, sanitizers), add a matching test in `tests/`:
   - Prefer dependency injection (e.g. `checkLinkBatch(..., { check })`) instead of mocking network modules.
   - Test edge cases, invalid inputs, and idle/empty inputs.
@@ -120,16 +121,16 @@ With a dev server and configured `.env`:
 - [ ] `pnpm lint` passes (or pre-existing warnings only).
 - [ ] New pure helpers have tests; existing tests not weakened.
 - [ ] Security-sensitive changes keep `assertSameOrigin`, rate limits, ownership scoping, and `safeFetch`/sanitizers intact.
-- [ ] Docs updated (`docs/usage.md`, `docs/api.md`, `README.md`, `.env.example`) when relevant.
+- [ ] Docs updated (`docs/usage.md`, `docs/api.md`, `docs/docker.md`, `README.md`, `.env.example`) when relevant.
 - [ ] No secrets or personal data committed.
 - [ ] PR description explains what changed, why, and how it was verified.
 
 ### Commit message style
-Short imperative summaries, e.g.:
+LinkForge uses **Colorful Conventional Commits** — `<type>(<scope>): <emoji> <description>` (see [`COMMIT_CONVENTION.md`](../COMMIT_CONVENTION.md)), e.g.:
 ```text
-feat: add link health checker and REST API v1 link CRUD
-fix: harden sanitizers and production CSP
-docs: rewrite README and add usage/API/architecture guides
+feat(links): ✨ add link health checker and REST API v1 link CRUD
+fix(security): 🐛 harden sanitizers and production CSP
+docs(docker): 📚 add GHCR image and self-hosting guide
 ```
 
 ---

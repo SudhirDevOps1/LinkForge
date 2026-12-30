@@ -58,7 +58,7 @@ STORAGE_PROVIDER=local
 UPLOAD_DIR=./uploads
 ```
 
-> **Note**: For Docker deployments, mount `./uploads` as a persistent volume to preserve assets across container restarts.
+> **Note**: In Docker the image sets `UPLOAD_DIR=/data/uploads`. Mount a named volume at `/data/uploads` (e.g. `linkforge-uploads:/data/uploads` or the Compose `uploads` volume) to preserve assets across container restarts/upgrades. If you bind-mount a host directory, ensure it is writable by the container's non-root `linkforge` user. See [`docs/docker.md`](docker.md#-data-persistence--backups).
 
 ### 2. Backblaze B2 (`b2`) — Recommended Free Cloud Storage
 Provides 10 GB free object storage with full S3-compatibility.

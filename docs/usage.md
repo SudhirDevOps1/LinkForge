@@ -12,7 +12,9 @@ A complete walkthrough of everything you can do with LinkForge — from creating
 4. **Start:** `pnpm dev` and open `http://localhost:3000`.
 5. **Verify:** `GET /api/health` should return `{ ok: true }`-style health JSON with database status.
 
-> Tip: optionally run `pnpm test` before starting to confirm the unit suite is green (179 tests, no DB needed).
+> Tip: optionally run `pnpm test` before starting to confirm the unit suite is green (229 tests, no DB needed).
+
+> 🐳 Prefer Docker? Every release publishes `ghcr.io/sudhirdevops1/linkforge`; copy `.env.docker.example` to `.env` and run `docker compose pull app && docker compose --profile postgres up -d`. Full guide: [Docker & Self-Hosting](docker.md).
 
 ---
 

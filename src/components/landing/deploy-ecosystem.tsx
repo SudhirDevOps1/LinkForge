@@ -29,21 +29,22 @@ const DEPLOY_OPTIONS = [
     id: "docker",
     name: "Docker Container",
     icon: Boxes,
-    badge: "Portable",
-    desc: "Prebuilt container image ready for any VPS, Coolify, Portainer or Kubernetes cluster.",
-    actionUrl: null,
-    actionLabel: null,
-    command: "docker run -d -p 3000:3000 --name linkforge --env-file .env ghcr.io/sudhirdevops1/linkforge:latest",
+    badge: "GHCR Releases",
+    desc: "Prebuilt release image (linux/amd64) with healthcheck — publish on any VPS, Coolify, Portainer or Kubernetes cluster. Tags: vX.Y.Z, X.Y.Z, X.Y, sha-* and latest.",
+    actionUrl: "https://github.com/SudhirDevOps1/LinkForge/pkgs/container/linkforge",
+    actionLabel: "View GHCR Image",
+    command: "docker run -d --name linkforge -p 3000:3000 --env-file .env -v linkforge-uploads:/data/uploads --restart unless-stopped ghcr.io/sudhirdevops1/linkforge:latest",
+    note: "Compose profiles (Postgres / MinIO / MailHog): docker compose pull app && docker compose --profile postgres up -d",
   },
   {
     id: "vps",
     name: "Self-Host VPS",
     icon: Terminal,
     badge: "Full Control",
-    desc: "Clone the repo on Ubuntu/Debian, install dependencies, build and run behind Nginx or Caddy.",
+    desc: "Clone the repo on Ubuntu/Debian, install dependencies with pnpm, build and run behind Nginx or Caddy.",
     actionUrl: null,
     actionLabel: null,
-    command: "git clone https://github.com/SudhirDevOps1/LinkForge.git && cd LinkForge && npm install && npm run build && npm start",
+    command: "git clone https://github.com/SudhirDevOps1/LinkForge.git && cd LinkForge && pnpm install && pnpm build && pnpm start",
   },
   {
     id: "railway",
@@ -155,12 +156,17 @@ export function DeployEcosystem() {
                 <p className="mt-3 select-all overflow-x-auto text-violet-200">
                   {cur.command}
                 </p>
+                {"note" in cur && cur.note && (
+                  <p className="mt-2 border-t border-white/5 pt-2 text-[11px] text-zinc-500">
+                    {cur.note}
+                  </p>
+                )}
               </div>
             )}
 
             {/* Quick Environment Variables Check */}
             <div className="mt-6 border-t border-white/5 pt-4 text-xs text-zinc-400">
-              <span className="font-semibold text-zinc-300">Supported Databases:</span> Neon, Turso, Supabase, Cloudflare D1, PostgreSQL · <span className="font-semibold text-zinc-300">Storage:</span> Backblaze B2, S3, R2, MinIO, Local Disk.
+              <span className="font-semibold text-zinc-300">Supported Databases:</span> Neon, Turso, Supabase, Cloudflare D1, PostgreSQL · <span className="font-semibold text-zinc-300">Storage:</span> Backblaze B2, S3, R2, MinIO, Local Disk · <span className="font-semibold text-zinc-300">Docker:</span> GHCR release image + Compose profiles (guide in docs/docker.md).
             </div>
           </div>
         </div>

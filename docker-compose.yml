@@ -1,15 +1,24 @@
 # =============================================================================
 # 🐳 LinkForge — Docker Compose (multi-profile)
 # -----------------------------------------------------------------------------
+# Prebuilt release image (GHCR) ya local build dono supported:
+#   docker compose pull app && docker compose --profile postgres up -d  → GHCR image
+#   docker compose --profile postgres up -d --build                     → local Dockerfile build
+#
 # Profiles (har provider combo ke liye alag):
 #   docker compose up                      → sirf app (external DB/Storage use karein)
 #   docker compose --profile postgres up   → app + local Postgres
 #   docker compose --profile minio up      → app + MinIO (self-hosted S3)
+#   docker compose --profile mail up       → app + MailHog (dev email UI)
 #   docker compose --profile full up       → sab kuch (postgres + minio + mailhog)
+#
+# Version pin karne ke liye: LINKFORGE_VERSION=0.2.0 (default: latest)
+# Detailed guide: docs/docker.md
 # =============================================================================
 
 services:
   app:
+    image: ghcr.io/sudhirdevops1/linkforge:${LINKFORGE_VERSION:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -17,13 +26,13 @@ services:
       - "3000:3000"
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/linkforge
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/linkforge}
       UPLOAD_DIR: /data/uploads
     volumes:
       - uploads:/data/uploads
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
         required: false
       minio:
         condition: service_started

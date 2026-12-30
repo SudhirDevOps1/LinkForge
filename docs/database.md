@@ -39,7 +39,7 @@ DATABASE_URL="postgresql://postgres:password@127.0.0.1:5432/linkforge"
 
 To initialize via Docker:
 ```bash
-docker compose up -d postgres
+docker compose --profile postgres up -d postgres
 ```
 
 ### 2. Neon Serverless PostgreSQL (`neon`)
