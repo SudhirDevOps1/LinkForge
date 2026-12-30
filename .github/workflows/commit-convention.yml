@@ -22,6 +22,7 @@ jobs:
       - name: Run validator self-test & validate PR title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
@@ -84,10 +85,22 @@ jobs:
 
           # Validate actual PR title when triggered by pull_request
           if os.environ.get("EVENT_NAME") == "pull_request":
+              actor = os.environ.get("GITHUB_ACTOR", "")
+              author = os.environ.get("PR_AUTHOR", "")
               pr_title = os.environ.get("PR_TITLE", "")
-              # Allow Release Please / Dependabot automated PRs
-              if pr_title.startswith("chore(main): release ") or pr_title.startswith("Bump "):
-                  print(f"Skipping automated PR title: {pr_title}")
+              # Allow automated dependency/release PRs (Dependabot, Release Please,
+              # Docker base-image bumps). Dependabot's GITHUB_ACTOR is often
+              # "github-actions[bot]", so check the PR author and known title forms.
+              automated_authors = {"dependabot[bot]", "github-actions[bot]", "release-please[bot]"}
+              automated_prefixes = (
+                  "chore(main): release ",
+                  "chore(deps): ",
+                  "chore(deps-dev): ",
+                  "build(docker): ",
+                  "Bump ",
+              )
+              if author in automated_authors or actor in automated_authors or pr_title.startswith(automated_prefixes):
+                  print(f"Skipping automated PR (author={author}, actor={actor}): {pr_title}")
                   sys.exit(0)
               ok, msg = validate(pr_title)
               if not ok:

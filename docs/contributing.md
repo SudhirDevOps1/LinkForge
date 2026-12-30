@@ -7,7 +7,7 @@ Thanks for helping improve LinkForge! This guide covers the local workflow, conv
 ## 1. Tooling
 
 - **Package manager:** `pnpm` only (never `npm` or `yarn`). pnpm 12+ recommended.
-- **Node.js:** 20+ (developed/tested on Node 26).
+- **Node.js:** 22+ (CI, Docker and `.nvmrc` use Node 26 LTS).
 - **Git:** work on a feature branch from `main`, keep commits focused.
 
 ```bash

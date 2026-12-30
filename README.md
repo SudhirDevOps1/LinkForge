@@ -156,7 +156,7 @@ Deeper dive: [`docs/architecture.md`](docs/architecture.md).
 
 ## 🚀 Quick Start
 
-**Prerequisites:** Node.js 20+ (tested on Node 26), [pnpm](https://pnpm.io/) 12+ (repo uses `pnpm` exclusively), and a supported database (PostgreSQL locally via Docker, or Neon/Supabase/Turso cloud).
+**Prerequisites:** Node.js 22+ (CI, Docker and `.nvmrc` use Node 26 LTS), [pnpm](https://pnpm.io/) 12+ (repo uses `pnpm` exclusively), and a supported database (PostgreSQL locally via Docker, or Neon/Supabase/Turso cloud).
 
 ### 1. Clone the repository
 ```bash

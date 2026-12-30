@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getBlogPost } from "@/lib/blog";
+import { SafeBlogHtml } from "@/components/safe-blog-html";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -104,7 +105,7 @@ export default async function BlogPostReaderPage(props: {
 
           <div className="mt-8">
             {post.format === "html" ? (
-              <div className="prose prose-invert max-w-none text-zinc-300 leading-relaxed" dangerouslySetInnerHTML={{ __html: post.content }} />
+              <SafeBlogHtml html={post.content} className="max-w-none text-base" />
             ) : post.format === "txt" ? (
               <pre className="whitespace-pre-wrap font-sans text-base leading-7 text-zinc-300">{post.content}</pre>
             ) : (

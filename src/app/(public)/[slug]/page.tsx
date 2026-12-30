@@ -23,6 +23,7 @@ import { getBioBySlug } from "@/lib/queries";
 import { triggerWebhooks } from "@/lib/webhooks";
 import { getTheme } from "@/lib/themes";
 import { getBlogManifest } from "@/lib/blog";
+import { safeHttpUrl } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
@@ -127,9 +128,10 @@ export default async function PublicBioPage({ params }: Ctx) {
     },
   };
 
-  // 📢 Announcement banner — expired ones skip
+  // 📢 Announcement banner — expired ones skip; only http(s) links are clickable
   const ann = profile.announcement as { text: string; emoji?: string; url?: string; expiresAt?: string } | null;
   const showAnnouncement = ann && (!ann.expiresAt || new Date(ann.expiresAt) > now);
+  const announcementUrl = ann?.url ? safeHttpUrl(ann.url) : null;
 
   // 📝 Daily Micro-Blog & Journal integration
   // getBlogManifest id ya slug dono se canonical manifest resolve karta hai —
@@ -137,7 +139,8 @@ export default async function PublicBioPage({ params }: Ctx) {
   const blogManifest = await getBlogManifest(profile.id);
   const publishedBlogPosts = blogManifest.posts || [];
   const latestBlogPost = publishedBlogPosts[0] || null;
-  const profileUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/${profile.slug}`;
+  const appBase = (process.env.NEXT_PUBLIC_APP_URL ?? "").trim().replace(/\/+$/, "");
+  const profileUrl = appBase ? `${appBase}/${profile.slug}` : `/${profile.slug}`;
 
   const safeMetaPixel = profile.metaPixelId && /^\d{5,30}$/.test(profile.metaPixelId) ? profile.metaPixelId : null;
   const safeTiktokPixel = profile.tiktokPixelId && /^[A-Z0-9]{8,40}$/i.test(profile.tiktokPixelId) ? profile.tiktokPixelId : null;
@@ -156,8 +159,8 @@ export default async function PublicBioPage({ params }: Ctx) {
       {showAnnouncement && (
         <div className="w-full bg-violet-600 px-4 py-2.5 text-center text-sm font-medium text-white">
           {ann!.emoji && <span className="mr-1.5">{ann!.emoji}</span>}
-          {ann!.url ? (
-            <a href={ann!.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+          {announcementUrl ? (
+            <a href={announcementUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
               {ann!.text}
             </a>
           ) : (

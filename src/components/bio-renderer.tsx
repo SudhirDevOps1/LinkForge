@@ -9,6 +9,7 @@
 import type { Link } from "@/db/schema";
 import { getTheme } from "@/lib/themes";
 import type { DesignPrefs } from "@/lib/design";
+import { PLATFORM_HOSTS, hostMatches, parseUrl } from "@/lib/url";
 import { BrandIcon, BRAND_IDS, LUCIDE_ICONS, parseIcon } from "./icons";
 import {
   AtSign,
@@ -113,49 +114,52 @@ export function getLinkDomain(rawUrl: string): string {
 
 export function getBrandTheme(link: Link, defaultAccent: string): { color: string; label: string; iconId?: string } {
   const t = (link.type || "").toLowerCase();
-  const raw = (link.url || "").toLowerCase();
   const icon = (link.icon || "").toLowerCase();
+  const parsed = parseUrl(link.url || "");
+  const protocol = parsed?.protocol.toLowerCase() ?? "";
+  const hostname = parsed?.hostname ?? "";
+  const isHost = (domains: readonly string[]) => hostMatches(hostname, domains);
 
-  if (t === "youtube" || raw.includes("youtube.com") || raw.includes("youtu.be") || icon === "youtube") {
+  if (t === "youtube" || isHost(PLATFORM_HOSTS.youtube) || icon === "youtube") {
     return { color: "#FF0000", label: "YouTube", iconId: "youtube" };
   }
-  if (t === "github" || raw.includes("github.com") || icon === "github") {
+  if (t === "github" || isHost(PLATFORM_HOSTS.github) || icon === "github") {
     return { color: "#8b5cf6", label: "GitHub", iconId: "github" };
   }
-  if (t === "instagram" || raw.includes("instagram.com") || icon === "instagram") {
+  if (t === "instagram" || isHost(PLATFORM_HOSTS.instagram) || icon === "instagram") {
     return { color: "#E1306C", label: "Instagram", iconId: "instagram" };
   }
-  if (t === "linkedin" || raw.includes("linkedin.com") || icon === "linkedin") {
+  if (t === "linkedin" || isHost(PLATFORM_HOSTS.linkedin) || icon === "linkedin") {
     return { color: "#0A66C2", label: "LinkedIn", iconId: "linkedin" };
   }
-  if (t === "telegram" || raw.includes("t.me") || raw.includes("telegram") || icon === "telegram") {
+  if (t === "telegram" || isHost(PLATFORM_HOSTS.telegram) || icon === "telegram") {
     return { color: "#26A5E4", label: "Telegram", iconId: "telegram" };
   }
-  if (t === "email" || raw.startsWith("mailto:") || raw.includes("mail.google.com") || icon === "gmail" || icon === "mail") {
+  if (t === "email" || protocol === "mailto:" || isHost(PLATFORM_HOSTS.gmail) || icon === "gmail" || icon === "mail") {
     return { color: "#EA4335", label: "Gmail", iconId: "gmail" };
   }
-  if (t === "facebook" || raw.includes("facebook.com") || icon === "facebook") {
+  if (t === "facebook" || isHost(PLATFORM_HOSTS.facebook) || icon === "facebook") {
     return { color: "#1877F2", label: "Facebook", iconId: "facebook" };
   }
-  if (t === "whatsapp" || raw.includes("wa.me") || icon === "whatsapp") {
+  if (t === "whatsapp" || isHost(PLATFORM_HOSTS.whatsapp) || icon === "whatsapp") {
     return { color: "#25D366", label: "WhatsApp", iconId: "whatsapp" };
   }
-  if (t === "discord" || raw.includes("discord.gg") || raw.includes("discord.com") || icon === "discord") {
+  if (t === "discord" || isHost(PLATFORM_HOSTS.discord) || icon === "discord") {
     return { color: "#5865F2", label: "Discord", iconId: "discord" };
   }
-  if (t === "spotify" || raw.includes("spotify.com") || icon === "spotify") {
+  if (t === "spotify" || isHost(PLATFORM_HOSTS.spotify) || icon === "spotify") {
     return { color: "#1DB954", label: "Spotify", iconId: "spotify" };
   }
-  if (t === "x" || t === "twitter" || raw.includes("twitter.com") || raw.includes("x.com") || icon === "twitter" || icon === "x") {
+  if (t === "x" || t === "twitter" || isHost(PLATFORM_HOSTS.x) || icon === "twitter" || icon === "x") {
     return { color: "#1DA1F2", label: "X", iconId: "twitter" };
   }
-  if (t === "twitch" || raw.includes("twitch.tv") || icon === "twitch") {
+  if (t === "twitch" || isHost(PLATFORM_HOSTS.twitch) || icon === "twitch") {
     return { color: "#9146FF", label: "Twitch", iconId: "twitch" };
   }
-  if (t === "substack" || raw.includes("substack.com") || icon === "substack") {
+  if (t === "substack" || isHost(PLATFORM_HOSTS.substack) || icon === "substack") {
     return { color: "#FF6719", label: "Substack", iconId: "substack" };
   }
-  if (t === "upi" || raw.startsWith("upi:") || icon === "upi") {
+  if (t === "upi" || protocol === "upi:" || icon === "upi") {
     return { color: "#097939", label: "UPI Pay", iconId: "upi" };
   }
 

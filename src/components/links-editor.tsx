@@ -76,6 +76,7 @@ import { Button, Dialog, Field, Input, Select, Switch, Textarea, cn } from "@/co
 import { nameWithoutExtension } from "@/lib/media";
 import type { LinkHealthResult } from "@/lib/link-check";
 import { LINK_SIZES, LINK_TYPES } from "@/lib/validations";
+import { safeHttpUrl } from "@/lib/url";
 
 const SIZE_LABELS: Record<string, string> = {
   standard: "Standard (1×1)",
@@ -241,7 +242,8 @@ function SortableLinkRow({
           type="button"
           onClick={() => onZoomImage(imageUrl, displayTitle)}
           title="Click to view full image"
-          className="group/img relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-black/50 shadow-inner transition-transform active:scale-95"
+          aria-label={`View ${displayTitle} full size`}
+          className="group/img relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-black/50 shadow-inner transition-transform active:scale-95 focus-ring"
         >
           <img
             src={imageUrl}
@@ -362,6 +364,8 @@ function SortableLinkRow({
           type="button"
           onClick={onTogglePin}
           title={link.isPinned ? "Unpin link" : "Pin link to top"}
+          aria-label={link.isPinned ? "Unpin link" : "Pin link to top"}
+          aria-pressed={Boolean(link.isPinned)}
           className={cn(
             "rounded-xl p-2 transition-colors focus-ring",
             link.isPinned
@@ -395,6 +399,7 @@ function SortableLinkRow({
           type="button"
           onClick={onShowQr}
           title="Generate QR code for this link"
+          aria-label={`Generate QR code for ${displayTitle}`}
           className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-ring"
         >
           <QrCode className="h-4 w-4" />
@@ -421,6 +426,7 @@ function SortableLinkRow({
           type="button"
           onClick={copyUrl}
           title="Copy destination URL"
+          aria-label="Copy destination URL"
           className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-ring"
         >
           <Copy className="h-4 w-4" />
@@ -431,6 +437,7 @@ function SortableLinkRow({
           type="button"
           onClick={onDuplicate}
           title="Duplicate this link"
+          aria-label="Duplicate this link"
           className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-ring"
         >
           <CopyPlus className="h-4 w-4" />
@@ -446,6 +453,7 @@ function SortableLinkRow({
           type="button"
           onClick={onEdit}
           title="Edit link details"
+          aria-label={`Edit ${displayTitle}`}
           className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-ring"
         >
           <Pencil className="h-4 w-4" />
@@ -456,6 +464,7 @@ function SortableLinkRow({
           type="button"
           onClick={onDelete}
           title="Delete link"
+          aria-label={`Delete ${displayTitle}`}
           className="rounded-xl p-2 text-zinc-400 transition-colors hover:bg-red-500/20 hover:text-red-300 focus-ring"
         >
           <Trash2 className="h-4 w-4" />
@@ -477,6 +486,8 @@ export function LinksEditor({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Link | null>(null);
   const [form, setForm] = useState<LinkFormState>(emptyForm);
+  // Only render http(s) thumbnail previews — rejects javascript:/data:/vbscript: URLs.
+  const previewThumbnailUrl = safeHttpUrl(form.thumbnailUrl);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Link | null>(null);
 
@@ -1080,6 +1091,7 @@ export function LinksEditor({
               <input
                 type="text"
                 placeholder="Search links by title, URL, or type..."
+                aria-label="Search links"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pl-10 pr-9 text-xs sm:text-sm text-white placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
@@ -1088,7 +1100,8 @@ export function LinksEditor({
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 hover:text-white focus-ring"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1108,7 +1121,8 @@ export function LinksEditor({
                   <button
                     key={chip.id}
                     type="button"
-                    onClick={() => setActiveFilter(chip.id as any)}
+                    aria-pressed={activeFilter === chip.id}
+                    onClick={() => setActiveFilter(chip.id as typeof activeFilter)}
                     className={cn(
                       "rounded-xl px-2.5 py-1 text-xs font-medium transition-all",
                       activeFilter === chip.id
@@ -1561,7 +1575,7 @@ export function LinksEditor({
             </Field>
 
             {/* Live OpenGraph Preview Card */}
-            {form.thumbnailUrl.trim() && (
+            {previewThumbnailUrl && (
               <div className="sm:col-span-2 p-3.5 rounded-2xl border border-violet-500/20 bg-violet-950/20 backdrop-blur-md space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
@@ -1578,7 +1592,7 @@ export function LinksEditor({
                 </div>
                 <div className="relative overflow-hidden rounded-xl border border-white/10 aspect-video max-h-48 w-full bg-black/50 group/thumb">
                   <img
-                    src={form.thumbnailUrl}
+                    src={previewThumbnailUrl}
                     alt={form.title || "Preview"}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover/thumb:scale-105"
                     onError={(e) => {

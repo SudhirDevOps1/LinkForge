@@ -3,6 +3,8 @@ import { z } from "zod";
 import { ApiError, guardRateLimit, handle, json, parseOrThrow } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { safeFetch } from "@/lib/outbound";
+import { htmlToPlainText } from "@/lib/html-text";
+import { PLATFORM_HOSTS, hostMatches, parseUrl } from "@/lib/url";
 
 const querySchema = z.object({
   url: z.string().trim().url(),
@@ -19,9 +21,14 @@ export const GET = handle(async (req: Request) => {
     type: (reqUrl.searchParams.get("type") as any) ?? "generic",
   });
 
+  const targetUrl = parseUrl(url);
+  const hostname = targetUrl?.hostname.toLowerCase() ?? "";
+  const pathname = targetUrl?.pathname.toLowerCase() ?? "";
+  const isHost = (domains: readonly string[]) => hostMatches(hostname, domains);
+
   try {
     // 1. YouTube oEmbed
-    if (type === "youtube" || url.includes("youtube.com") || url.includes("youtu.be")) {
+    if (type === "youtube" || isHost(PLATFORM_HOSTS.youtube)) {
       const res = await safeFetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, {
         timeoutMs: 6000,
       });
@@ -38,7 +45,7 @@ export const GET = handle(async (req: Request) => {
     }
 
     // 2. Spotify oEmbed
-    if (type === "spotify" || url.includes("spotify.com")) {
+    if (type === "spotify" || isHost(PLATFORM_HOSTS.spotify)) {
       const res = await safeFetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`, {
         timeoutMs: 6000,
       });
@@ -54,15 +61,23 @@ export const GET = handle(async (req: Request) => {
     }
 
     // 3. RSS / Substack / Medium feed
-    if (type === "rss" || url.includes("substack.com") || url.includes("medium.com") || url.endsWith("/feed") || url.endsWith(".xml")) {
+    if (
+      type === "rss" ||
+      isHost(PLATFORM_HOSTS.substack) ||
+      isHost(PLATFORM_HOSTS.medium) ||
+      pathname.endsWith("/feed") ||
+      pathname.endsWith(".xml")
+    ) {
       let feedUrl = url;
-      if (url.includes("substack.com") && !url.includes("/feed")) {
-        feedUrl = url.replace(/\/+$/, "") + "/feed";
+      if (targetUrl && isHost(PLATFORM_HOSTS.substack) && !pathname.includes("/feed")) {
+        const feed = new URL(targetUrl.href);
+        feed.pathname = `${feed.pathname.replace(/\/+$/, "")}/feed`;
+        feedUrl = feed.href;
       }
-      if (url.includes("medium.com") && !url.includes("/feed/")) {
+      if (targetUrl && isHost(PLATFORM_HOSTS.medium) && !pathname.includes("/feed/")) {
         // e.g. medium.com/@username -> medium.com/feed/@username
-        const parts = url.split("medium.com/");
-        if (parts[1]) feedUrl = `https://medium.com/feed/${parts[1]}`;
+        const pathPart = targetUrl.pathname.replace(/^\/+/, "");
+        if (pathPart) feedUrl = `https://medium.com/feed/${pathPart}`;
       }
 
       const res = await safeFetch(feedUrl, {
@@ -84,9 +99,9 @@ export const GET = handle(async (req: Request) => {
           const descMatch = /<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/i.exec(itemXml);
           const pubDateMatch = /<pubDate>([\s\S]*?)<\/pubDate>/i.exec(itemXml);
 
-          const title = titleMatch ? titleMatch[1].replace(/<[^>]+>/g, "").trim() : "";
+          const title = titleMatch ? htmlToPlainText(titleMatch[1]) : "";
           const itemUrl = linkMatch ? linkMatch[1].trim() : "";
-          let desc = descMatch ? descMatch[1].replace(/<[^>]+>/g, "").trim() : "";
+          let desc = descMatch ? htmlToPlainText(descMatch[1]) : "";
           if (desc.length > 180) desc = desc.slice(0, 180) + "...";
 
           if (title && itemUrl) {

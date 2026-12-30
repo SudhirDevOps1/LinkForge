@@ -135,11 +135,16 @@ export default async function AnalyticsPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1">
+          <div
+            className="flex gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1"
+            role="group"
+            aria-label="Date range"
+          >
             {RANGES.map((r) => (
               <Link
                 key={r}
                 href={qs(r, device)}
+                aria-current={r === days ? "page" : undefined}
                 className={cn(
                   "rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
                   r === days ? "bg-violet-500 text-white" : "text-zinc-400 hover:text-white",
@@ -149,9 +154,14 @@ export default async function AnalyticsPage({
               </Link>
             ))}
           </div>
-          <div className="flex gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1">
+          <div
+            className="flex gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1"
+            role="group"
+            aria-label="Device filter"
+          >
             <Link
               href={qs(days)}
+              aria-current={!device ? "page" : undefined}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                 !device ? "bg-violet-500 text-white" : "text-zinc-400 hover:text-white",
@@ -163,6 +173,7 @@ export default async function AnalyticsPage({
               <Link
                 key={d}
                 href={qs(days, d)}
+                aria-current={d === device ? "page" : undefined}
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                   d === device ? "bg-violet-500 text-white" : "text-zinc-400 hover:text-white",
@@ -175,7 +186,8 @@ export default async function AnalyticsPage({
           <a
             href={qs(days, device)}
             title="Refresh data"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-zinc-300 transition-colors hover:bg-white/5"
+            aria-label="Refresh analytics data"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-zinc-300 transition-colors hover:bg-white/5 focus-ring"
           >
             <RefreshCw className="h-4 w-4" />
           </a>

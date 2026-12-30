@@ -220,17 +220,57 @@ export function Tabs({
   active,
   onChange,
   className,
+  ariaLabel = "Tabs",
 }: {
   tabs: Array<{ id: string; label: string; icon?: React.ReactNode }>;
   active: string;
   onChange: (id: string) => void;
   className?: string;
+  ariaLabel?: string;
 }) {
+  const tabRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const navKeys = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
+    if (!navKeys.includes(event.key) || tabs.length === 0) return;
+    const ids = tabs.map((tab) => tab.id);
+    const current = Math.max(0, ids.indexOf(active));
+    let next = current;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = (current + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (current - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = tabs.length - 1;
+    }
+    event.preventDefault();
+    const nextId = ids[next];
+    if (!nextId) return;
+    onChange(nextId);
+    tabRefs.current[nextId]?.focus();
+  }
+
   return (
-    <div className={cn("flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-1.5", className)}>
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      onKeyDown={onKeyDown}
+      className={cn("flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-1.5", className)}
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}
+          ref={(el) => {
+            tabRefs.current[tab.id] = el;
+          }}
+          type="button"
+          role="tab"
+          aria-selected={active === tab.id}
+          aria-label={tab.label}
+          title={tab.label}
+          tabIndex={active === tab.id ? 0 : -1}
           onClick={() => onChange(tab.id)}
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all focus-ring",
@@ -248,6 +288,9 @@ export function Tabs({
 }
 
 // ---- Dialog ---------------------------------------------------------------------
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Dialog({
   open,
   onClose,
@@ -261,12 +304,64 @@ export function Dialog({
   children: React.ReactNode;
   wide?: boolean;
 }) {
+  const titleId = React.useId();
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const restoreFocusRef = React.useRef<HTMLElement | null>(null);
+  const onCloseRef = React.useRef(onClose);
+
+  React.useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const panel = panelRef.current;
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusables = panel
+      ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      : [];
+    (focusables[0] ?? panel)?.focus();
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => el.tabIndex !== -1 && !el.hasAttribute("disabled"),
+      );
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const activeEl = document.activeElement;
+      if (event.shiftKey) {
+        if (activeEl === first || !panel.contains(activeEl)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (activeEl === last || !panel.contains(activeEl)) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      restoreFocusRef.current?.focus?.();
+    };
+  }, [open]);
 
   if (!open) return null;
   return (
@@ -277,17 +372,23 @@ export function Dialog({
         aria-hidden
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         className={cn(
-          "relative w-full rounded-t-3xl border border-white/10 bg-ink-850 p-6 shadow-2xl sm:rounded-3xl",
+          "relative w-full rounded-t-3xl border border-white/10 bg-ink-850 p-6 shadow-2xl outline-none sm:rounded-3xl",
           wide ? "sm:max-w-2xl" : "sm:max-w-md",
           "max-h-[92vh] overflow-y-auto",
         )}
       >
         <div className="mb-5 flex items-center justify-between">
-          <h3 className="font-display text-lg font-semibold text-white">{title}</h3>
+          <h3 id={titleId} className="font-display text-lg font-semibold text-white">
+            {title}
+          </h3>
           <button
+            type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-zinc-500 hover:bg-white/5 hover:text-white focus-ring"
             aria-label="Close dialog"
