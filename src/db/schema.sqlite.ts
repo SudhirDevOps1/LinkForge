@@ -182,6 +182,8 @@ export const links = sqliteTable(
     // 🔀 Smart Short Link & Targeting (Dub.co style)
     shortCode: text("short_code"),
     routingRules: text("routing_rules", { mode: "json" }),
+    // 🔄 Optional Auto-Sync Widget config
+    syncConfig: text("sync_config", { mode: "json" }),
     createdAt: ts("created_at"),
     updatedAt: ts("updated_at"),
   },
@@ -605,5 +607,17 @@ export const broadcasts = sqliteTable(
     createdAt: ts("created_at"),
   },
   (t) => [index("broadcasts_profile_idx").on(t.profileId, t.createdAt)],
+);
+
+export const scrapeCache = sqliteTable(
+  "scrape_cache",
+  {
+    urlHash: text("url_hash").primaryKey(),
+    url: text("url").notNull(),
+    payload: text("payload", { mode: "json" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("scrape_cache_expires_idx").on(t.expiresAt)],
 );
 
