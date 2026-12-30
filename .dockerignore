@@ -1,0 +1,34 @@
+# Dependencies & build output (recreated inside the image)
+node_modules
+.pnpm-store
+.next
+out
+release-dist
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+
+# VCS, CI and local tooling
+.git
+.github
+.gitignore
+.husky
+.vscode
+.idea
+.vercel
+.turbo
+
+# Secrets & local runtime data (never bake into image)
+.env
+.env.*
+!.env.example
+uploads
+*.log
+npm-debug.log*
+
+# Docs & OS noise
+README.md
+docs
+.DS_Store
+Thumbs.db
