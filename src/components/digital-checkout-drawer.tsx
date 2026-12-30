@@ -25,6 +25,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { cn } from "./ui";
+import { PLATFORM_HOSTS, hostMatches, parseUrl } from "@/lib/url";
 
 export interface DigitalItem {
   id: string;
@@ -66,6 +67,14 @@ export function DigitalCheckoutDrawer({
   const [contactMessage, setContactMessage] = useState("");
 
   if (!item) return null;
+
+  const scheduleUrl = parseUrl(item.url);
+  const embeddableScheduleUrl =
+    scheduleUrl &&
+    scheduleUrl.protocol === "https:" &&
+    hostMatches(scheduleUrl.hostname, PLATFORM_HOSTS.calendly)
+      ? scheduleUrl.href
+      : null;
 
   const isLeadMagnet =
     item.type === "lead_magnet" ||
@@ -366,10 +375,10 @@ export function DigitalCheckoutDrawer({
                   <ExternalLink className="w-2.5 h-2.5" />
                 </a>
               </div>
-              {item.url && (item.url.includes("calendly.com") || item.url.includes("cal.com")) ? (
+              {embeddableScheduleUrl ? (
                 <div className="rounded-xl overflow-hidden border border-white/10 bg-white shadow-inner">
                   <iframe
-                    src={item.url}
+                    src={embeddableScheduleUrl}
                     title="Schedule Appointment"
                     className="w-full h-[380px] border-0"
                     loading="lazy"

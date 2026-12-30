@@ -76,6 +76,7 @@ import { Button, Dialog, Field, Input, Select, Switch, Textarea, cn } from "@/co
 import { nameWithoutExtension } from "@/lib/media";
 import type { LinkHealthResult } from "@/lib/link-check";
 import { LINK_SIZES, LINK_TYPES } from "@/lib/validations";
+import { safeHttpUrl } from "@/lib/url";
 
 const SIZE_LABELS: Record<string, string> = {
   standard: "Standard (1×1)",
@@ -477,6 +478,8 @@ export function LinksEditor({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Link | null>(null);
   const [form, setForm] = useState<LinkFormState>(emptyForm);
+  // Only render http(s) thumbnail previews — rejects javascript:/data:/vbscript: URLs.
+  const previewThumbnailUrl = safeHttpUrl(form.thumbnailUrl);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Link | null>(null);
 
@@ -1561,7 +1564,7 @@ export function LinksEditor({
             </Field>
 
             {/* Live OpenGraph Preview Card */}
-            {form.thumbnailUrl.trim() && (
+            {previewThumbnailUrl && (
               <div className="sm:col-span-2 p-3.5 rounded-2xl border border-violet-500/20 bg-violet-950/20 backdrop-blur-md space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
@@ -1578,7 +1581,7 @@ export function LinksEditor({
                 </div>
                 <div className="relative overflow-hidden rounded-xl border border-white/10 aspect-video max-h-48 w-full bg-black/50 group/thumb">
                   <img
-                    src={form.thumbnailUrl}
+                    src={previewThumbnailUrl}
                     alt={form.title || "Preview"}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover/thumb:scale-105"
                     onError={(e) => {

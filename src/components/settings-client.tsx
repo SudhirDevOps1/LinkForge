@@ -33,6 +33,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge, Button, Card, Field, Input, Select, Switch, Tabs, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { PLATFORM_HOSTS, urlMatchesHost } from "@/lib/url";
 import { PasskeySettings } from "@/components/dashboard/PasskeySettings";
 import { TwoFactorSettings } from "@/components/dashboard/TwoFactorSettings";
 
@@ -1127,10 +1128,10 @@ function WebhooksTab({ initialHooks }: { initialHooks: WebhookRow[] }) {
 
       <div className="space-y-2.5">
         {hooks.map((hook) => {
-          const isDiscord = hook.url.includes("discord.com");
-          const isGAS = hook.url.includes("script.google.com");
-          const isSlack = hook.url.includes("hooks.slack.com");
-          const isStoat = hook.url.includes("stoat.chat") || hook.url.includes("revolt.chat");
+          const isDiscord = urlMatchesHost(hook.url, PLATFORM_HOSTS.discord);
+          const isGAS = urlMatchesHost(hook.url, PLATFORM_HOSTS.googleScript);
+          const isSlack = urlMatchesHost(hook.url, PLATFORM_HOSTS.slack);
+          const isStoat = urlMatchesHost(hook.url, PLATFORM_HOSTS.stoat);
           return (
             <Card key={hook.id} className="flex flex-wrap items-center gap-3 py-4">
               <div className="min-w-0 flex-1">

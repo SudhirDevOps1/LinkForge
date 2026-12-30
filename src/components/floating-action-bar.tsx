@@ -14,6 +14,7 @@ import { MessageCircle, QrCode, Share2, UserPlus, Copy, Check } from "lucide-rea
 import { toast } from "sonner";
 import QRCode from "qrcode";
 import type { Link } from "@/db/schema";
+import { PLATFORM_HOSTS, urlMatchesHost } from "@/lib/url";
 
 interface FloatingActionBarProps {
   displayName: string;
@@ -45,8 +46,7 @@ export function FloatingActionBar({
   const waLink = links.find(
     (l) =>
       l.isActive &&
-      (l.type === "whatsapp" ||
-        (l.url && (l.url.includes("wa.me") || l.url.includes("api.whatsapp.com"))))
+      (l.type === "whatsapp" || urlMatchesHost(l.url, PLATFORM_HOSTS.whatsapp))
   );
 
   const profileUrl =
