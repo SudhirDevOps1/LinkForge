@@ -12,7 +12,9 @@ import {
   Palette,
   Percent,
 } from "lucide-react";
+import { headers } from "next/headers";
 import Link from "next/link";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import { Card, StatCard } from "@/components/ui";
 import { db } from "@/db";
 import { links as linksTable } from "@/db/schema";
@@ -47,6 +49,24 @@ export default async function OverviewPage() {
       .limit(4),
   ]);
 
+  const hdrs = await headers();
+  const forwardedHost = (hdrs.get("x-forwarded-host") ?? hdrs.get("host") ?? "")
+    .split(",")[0]
+    .trim();
+  const forwardedProto = (
+    hdrs.get("x-forwarded-proto") ??
+    (forwardedHost.startsWith("localhost") || forwardedHost.startsWith("127.") ? "http" : "https")
+  )
+    .split(",")[0]
+    .trim();
+  const envBase = (process.env.NEXT_PUBLIC_APP_URL ?? "").trim().replace(/\/+$/, "");
+  const publicUrl = envBase
+    ? `${envBase}/${profile.slug}`
+    : forwardedHost
+      ? `${forwardedProto}://${forwardedHost}/${profile.slug}`
+      : `/${profile.slug}`;
+  const displayUrl = publicUrl.replace(/^https?:\/\//, "");
+
   const theme = getTheme(profile.theme);
   const linkCount = linkAgg?.count ?? 0;
   const checklist = [
@@ -54,9 +74,19 @@ export default async function OverviewPage() {
     { done: Boolean(profile.avatarUrl), label: "Upload a profile avatar", href: "/dashboard/settings" },
     { done: linkCount > 0, label: "Add your first link", href: "/dashboard/links" },
     { done: profile.theme !== "midnight", label: "Choose a visual theme", href: "/dashboard/appearance" },
+    { done: profile.isPublished, label: "Publish your public page", href: "/dashboard/settings" },
     { done: Boolean(profile.customDomain), label: "Connect a custom domain", href: "/dashboard/settings" },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
+  const topLinks =
+    summary.topLinks.length > 0
+      ? summary.topLinks.slice(0, 4)
+      : recentLinks.map((l) => ({
+          id: l.id,
+          title: l.title,
+          url: l.url,
+          clicks: 0,
+        }));
 
   return (
     <div className="space-y-8">
@@ -71,25 +101,28 @@ export default async function OverviewPage() {
               className="inline-block h-2 w-2 rounded-full"
               style={{ background: profile.isPublished ? "#34d399" : "#fbbf24" }}
             />
-            <span>
-              linkforge-demo.vercel.app/<span className="text-zinc-200">{profile.slug}</span>
+            <span className="truncate">
+              {displayUrl}
             </span>
-            <a
-              href={`/${profile.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200"
-            >
-              Open <ExternalLink className="h-3 w-3" />
-            </a>
           </div>
         </div>
-        <Link
-          href="/dashboard/links"
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-violet-500 px-4 text-sm font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,.4)] transition-colors hover:bg-violet-400"
-        >
-          <Link2 className="h-4 w-4" /> Add link
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyLinkButton url={publicUrl} />
+          <a
+            href={`/${profile.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 px-3.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/5 focus-ring"
+          >
+            Open <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+          <Link
+            href="/dashboard/links"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-violet-500 px-4 text-sm font-semibold text-white shadow-[0_0_24px_rgba(139,92,246,.4)] transition-colors hover:bg-violet-400 focus-ring"
+          >
+            <Link2 className="h-4 w-4" /> Add link
+          </Link>
+        </div>
       </div>
 
       {/* Stats */}
@@ -144,23 +177,29 @@ export default async function OverviewPage() {
             </Link>
           </div>
           <div className="mt-4 space-y-3">
-            {summary.topLinks.slice(0, 4).map((l) => (
+            {topLinks.map((l) => (
               <div key={l.id} className="flex items-center justify-between gap-4 rounded-xl border border-white/5 bg-white/[0.03] px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-white">{l.title}</p>
                   <p className="truncate text-xs text-zinc-500">{l.url}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
-                  {l.clicks} clicks
+                  {l.clicks} {l.clicks === 1 ? "click" : "clicks"}
                 </span>
               </div>
             ))}
-            {recentLinks.length === 0 ? (
+            {topLinks.length === 0 ? (
               <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-zinc-500">
-                No links yet —{" "}
-                <Link href="/dashboard/links" className="text-violet-300 hover:underline">
-                  add your first link
-                </Link>
+                {linkCount === 0 ? (
+                  <>
+                    No links yet —{" "}
+                    <Link href="/dashboard/links" className="text-violet-300 hover:underline">
+                      add your first link
+                    </Link>
+                  </>
+                ) : (
+                  "No clicks recorded in the last 30 days yet. Share your page to see which links perform best."
+                )}
               </div>
             ) : null}
           </div>
