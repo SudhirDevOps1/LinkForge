@@ -60,19 +60,36 @@ export function hashScrapeUrl(rawUrl: string): string {
   return createHash("sha256").update(normalized).digest("hex");
 }
 
+const ENTITY_MAP: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&#x27;": "'",
+  "&#x2F;": "/",
+  "&mdash;": "—",
+  "&ndash;": "–",
+  "&nbsp;": " ",
+};
+
 function decodeEntities(str: string): string {
   return str
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, "/")
-    .replace(/&mdash;/g, "—")
-    .replace(/&ndash;/g, "–")
-    .replace(/&nbsp;/g, " ")
+    .replace(/&(?:amp|lt|gt|quot|#39|#x27|#x2F|mdash|ndash|nbsp);/gi, (ent) => {
+      const lower = ent.toLowerCase();
+      return ENTITY_MAP[lower] ?? ENTITY_MAP[ent] ?? ent;
+    })
     .trim();
+}
+
+function stripHtmlTags(str: string): string {
+  let out = str;
+  for (let i = 0; i < 6; i++) {
+    const next = out.replace(/<[^>]*>/g, " ");
+    if (next === out) break;
+    out = next;
+  }
+  return out.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
 }
 
 function safeResolveHttpUrl(raw: string | null | undefined, baseUrl: string): string | null {
@@ -211,7 +228,7 @@ export function extractBioPageLinks(html: string, sourceUrl: string, limit = 50)
     } catch {
       return;
     }
-    const cleanTitle = decodeEntities((title ?? "").replace(/<[^>]+>/g, "")).slice(0, 120);
+    const cleanTitle = decodeEntities(stripHtmlTags(title ?? "")).slice(0, 120);
     if (!cleanTitle) return;
     seen.add(key);
     out.push({
@@ -245,7 +262,7 @@ export function extractBioPageLinks(html: string, sourceUrl: string, limit = 50)
     let m: RegExpExecArray | null;
     while ((m = anchorRe.exec(html)) !== null && out.length < limit) {
       const href = m[1];
-      const text = decodeEntities(m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
+      const text = decodeEntities(stripHtmlTags(m[2]));
       if (!text || text.length < 2) continue;
       try {
         const u = new URL(href, sourceUrl);
