@@ -2,6 +2,8 @@
 import { ApiError, assertSameOrigin, guardRateLimit, handle, json } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { safeFetch } from "@/lib/outbound";
+import { decodeHtmlEntities } from "@/lib/html-text";
+import { hostMatches } from "@/lib/url";
 
 // SSRF safety check to block loopback and private networks
 function isSafeUrl(rawUrl: string): boolean {
@@ -43,27 +45,16 @@ function isSafeUrl(rawUrl: string): boolean {
   }
 }
 
-function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, "/")
-    .replace(/&mdash;/g, "—")
-    .replace(/&ndash;/g, "–")
-    .replace(/&nbsp;/g, " ")
-    .trim();
-}
-
 function resolveUrl(relativeOrAbsolute: string | null | undefined, baseUrl: string): string | null {
   if (!relativeOrAbsolute) return null;
   const clean = relativeOrAbsolute.trim();
-  if (!clean || clean.startsWith("data:") || clean.startsWith("javascript:")) return null;
+  if (!clean) return null;
   try {
-    return new URL(clean, baseUrl).href;
+    // Parse first, then allow only http(s). This rejects javascript:, data:,
+    // vbscript:, blob:, file: and any other executable/opaque scheme.
+    const resolved = new URL(clean, baseUrl);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return null;
+    return resolved.href;
   } catch {
     return null;
   }
@@ -257,36 +248,37 @@ export const POST = handle(async (req: Request) => {
     const cleanFavicon = resolveUrl(iconHref, targetUrl) || `https://www.google.com/s2/favicons?domain=${hostname}&sz=64`;
     const cleanSiteName = ogSiteName ? decodeHtmlEntities(ogSiteName) : hostname.replace(/^www\./, "");
 
-    // Platform detection for brand icons
+    // Platform detection for brand icons (parsed hostname match — never raw URL includes)
+    const hostIs = (...domains: string[]) => hostMatches(hostname, domains);
     let detectedIcon = "link";
     let detectedType = "link";
-    if (hostname.includes("instagram.com")) {
+    if (hostIs("instagram.com")) {
       detectedIcon = "instagram";
       detectedType = "instagram";
-    } else if (hostname.includes("twitter.com") || hostname.includes("x.com")) {
+    } else if (hostIs("twitter.com", "x.com")) {
       detectedIcon = "twitter";
       detectedType = "x";
-    } else if (hostname.includes("linkedin.com")) {
+    } else if (hostIs("linkedin.com")) {
       detectedIcon = "linkedin";
-    } else if (hostname.includes("facebook.com")) {
+    } else if (hostIs("facebook.com")) {
       detectedIcon = "facebook";
-    } else if (hostname.includes("telegram") || hostname.includes("t.me")) {
+    } else if (hostIs("telegram.org", "t.me", "telegram.me")) {
       detectedIcon = "telegram";
       detectedType = "telegram";
-    } else if (hostname.includes("discord.com") || hostname.includes("discord.gg")) {
+    } else if (hostIs("discord.com", "discord.gg")) {
       detectedIcon = "discord";
       detectedType = "discord";
-    } else if (hostname.includes("twitch.tv")) {
+    } else if (hostIs("twitch.tv")) {
       detectedIcon = "twitch";
       detectedType = "twitch";
-    } else if (hostname.includes("substack.com")) {
+    } else if (hostIs("substack.com")) {
       detectedIcon = "substack";
       detectedType = "substack";
-    } else if (hostname.includes("medium.com")) {
+    } else if (hostIs("medium.com")) {
       detectedIcon = "medium";
-    } else if (hostname.includes("reddit.com")) {
+    } else if (hostIs("reddit.com", "redd.it")) {
       detectedIcon = "reddit";
-    } else if (hostname.includes("figma.com")) {
+    } else if (hostIs("figma.com")) {
       detectedIcon = "figma";
     }
 

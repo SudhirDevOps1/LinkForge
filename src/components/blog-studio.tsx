@@ -18,6 +18,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { BlogFormat, BlogPostHeader } from "@/lib/blog";
+import { SafeBlogHtml } from "./safe-blog-html";
 import { cn } from "./ui";
 
 /** Lightweight markdown → HTML renderer (no external deps) */
@@ -439,10 +440,7 @@ export function BlogStudio({ profileSlug }: { profileSlug: string }) {
                 {readMins} min read · {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
               </p>
               {format === "html" ? (
-                <div
-                  className="text-sm leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: content }}
-                />
+                <SafeBlogHtml html={content} className="text-sm leading-relaxed" />
               ) : format === "txt" ? (
                 <pre className="text-sm leading-relaxed text-zinc-300 whitespace-pre-wrap font-sans">{content}</pre>
               ) : (

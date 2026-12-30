@@ -4,28 +4,126 @@
 import { z } from "zod";
 
 // ---- Security & Sanitization Helpers ----------------------------------------
-const DANGEROUS_BLOCK_TAGS =
-  /<\s*(script|style|iframe|object|embed|svg|math|template|noscript)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
-const DANGEROUS_TAGS =
-  /<\s*\/?\s*(script|style|iframe|object|embed|svg|math|template|noscript|link|meta|base|form)\b[^>]*>/gi;
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+
+// Tags whose ENTIRE content must be dropped (not just the tag markup).
+const BLOCKED_CONTENT_TAGS = new Set([
+  "script", "style", "iframe", "object", "embed", "svg", "math",
+  "template", "noscript", "textarea", "title", "xmp", "noembed", "noframes",
+  // Form controls / active content containers are dropped as well.
+  "form", "select", "option", "button", "applet", "portal",
+]);
+// Dangerous standalone (void) elements — dropped without touching siblings.
+const DROPPED_TAGS = new Set(["link", "meta", "base", "input", "frame", "frameset"]);
+// Harmless inline formatting tags that are kept (bare, with NO attributes).
+const ALLOWED_INLINE_TAGS = new Set([
+  "b", "strong", "i", "em", "u", "s", "br", "code", "small", "sub", "sup", "mark", "p",
+]);
+
+const SANITIZE_TAG_RE = /^<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9:-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*?)\s*(\/?)>/;
+
+/** Skip a blocked element's body (nesting-aware for the same tag name). */
+function skipBlockedElement(input: string, lowerInput: string, from: number, tagName: string): number {
+  let depth = 1;
+  let cursor = from;
+  const openNeedle = `<${tagName}`;
+  const closeNeedle = `</${tagName}`;
+  while (cursor < input.length) {
+    const nextClose = lowerInput.indexOf(closeNeedle, cursor);
+    if (nextClose === -1) return input.length;
+    const openIdx = lowerInput.indexOf(openNeedle, cursor);
+    if (openIdx !== -1 && openIdx < nextClose) {
+      const boundary = lowerInput[openIdx + openNeedle.length];
+      if (boundary === ">" || boundary === " " || boundary === "\t" || boundary === "\n" || boundary === "\r" || boundary === "/") {
+        depth++;
+      }
+      cursor = openIdx + openNeedle.length;
+      continue;
+    }
+    const gt = input.indexOf(">", nextClose);
+    if (gt === -1) return input.length;
+    depth--;
+    cursor = gt + 1;
+    if (depth <= 0) return cursor;
+  }
+  return input.length;
+}
+
+/**
+ * Character-scanner pass: drops dangerous elements with their content, drops
+ * unknown/active tags (markup only), keeps allowlisted inline tags as bare
+ * attribute-free markup, and preserves plain text (e.g. `Price < 100`).
+ */
+function sanitizeTextPass(input: string): string {
+  const lower = input.toLowerCase();
+  let out = "";
+  let i = 0;
+  while (i < input.length) {
+    const ch = input[i];
+    if (ch !== "<") {
+      out += ch;
+      i++;
+      continue;
+    }
+    if (input.startsWith("<!--", i)) {
+      const end = input.indexOf("-->", i + 4);
+      i = end === -1 ? input.length : end + 3;
+      continue;
+    }
+    if (input.startsWith("<!", i) || input.startsWith("<?", i)) {
+      const end = input.indexOf(">", i + 2);
+      i = end === -1 ? input.length : end + 1;
+      continue;
+    }
+    const match = SANITIZE_TAG_RE.exec(input.slice(i));
+    if (!match) {
+      // Not a tag (e.g. "Price < 100") — keep the literal character.
+      out += "<";
+      i++;
+      continue;
+    }
+    const [full, closing, rawName, , selfClosing] = match;
+    const name = rawName.toLowerCase();
+    const isClosing = closing === "/";
+    const isSelfClosing = selfClosing === "/" || name === "br";
+
+    if (BLOCKED_CONTENT_TAGS.has(name)) {
+      i += full.length;
+      if (!isClosing && !isSelfClosing) {
+        i = skipBlockedElement(input, lower, i, name);
+      }
+      continue;
+    }
+    if (DROPPED_TAGS.has(name) || !ALLOWED_INLINE_TAGS.has(name)) {
+      // Drop tag markup; text content between tags is still processed.
+      i += full.length;
+      continue;
+    }
+    if (name === "br") {
+      out += "<br>";
+    } else if (isClosing) {
+      out += `</${name}>`;
+    } else {
+      // Re-emit as a bare allowlisted tag — all attributes are discarded.
+      out += `<${name}>`;
+    }
+    i += full.length;
+  }
+  return out;
+}
 
 /**
  * Strips dangerous markup, pseudo-protocols, and inline event handlers to
- * prevent Stored XSS. Runs multiple passes so nested/obfuscated payloads
+ * prevent Stored XSS. Multi-pass so nested/obfuscated payloads
  * (e.g. `<scr<script>ipt>`, `java\tscript:`) cannot survive one pass.
  */
 export function sanitizeText(str?: string | null): string {
   if (!str || typeof str !== "string") return "";
-  let out = str;
+  let out = str.replace(CONTROL_CHARS, "");
   for (let i = 0; i < 5; i++) {
-    const next = out
-      .replace(DANGEROUS_BLOCK_TAGS, "")
-      .replace(DANGEROUS_TAGS, "")
-      .replace(CONTROL_CHARS, "")
+    const next = sanitizeTextPass(out)
       .replace(/\b(?:java|vb)\s*script\s*:/gi, "")
-      .replace(/data\s*:\s*text\/html/gi, "")
-      .replace(/\bon[a-z]+\s*=/gi, "");
+      .replace(/data\s*:\s*text\/html/gi, "");
     if (next === out) break;
     out = next;
   }

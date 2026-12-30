@@ -21,6 +21,7 @@ import {
   LogOut,
   Menu,
   Palette,
+  Search,
   Settings,
   ShoppingBag,
   Mail,
@@ -29,21 +30,29 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CommandPalette } from "@/components/command-palette";
 import { Logo, LogoMark } from "@/components/logo";
 import { cn } from "@/components/ui";
+import { DASHBOARD_PAGES } from "@/lib/command-menu";
 
-const NAV = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/links", label: "Links", icon: ListOrdered },
-  { href: "/dashboard/blog", label: "Daily Blog", icon: BookOpen },
-  { href: "/dashboard/store", label: "Monetize", icon: ShoppingBag },
-  { href: "/dashboard/media", label: "Media", icon: Files },
-  { href: "/dashboard/appearance", label: "Appearance", icon: Palette },
-  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/dashboard/subscribers", label: "Subscribers", icon: Mail },
-  { href: "/dashboard/integrations", label: "Integrations", icon: Blocks },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
-];
+const NAV_ICONS = {
+  "/dashboard": LayoutDashboard,
+  "/dashboard/links": ListOrdered,
+  "/dashboard/blog": BookOpen,
+  "/dashboard/store": ShoppingBag,
+  "/dashboard/media": Files,
+  "/dashboard/appearance": Palette,
+  "/dashboard/analytics": BarChart3,
+  "/dashboard/subscribers": Mail,
+  "/dashboard/integrations": Blocks,
+  "/dashboard/settings": Settings,
+} as const;
+
+const NAV = DASHBOARD_PAGES.map((page) => ({
+  href: page.href,
+  label: page.label,
+  icon: NAV_ICONS[page.href],
+}));
 
 export function DashboardShell({
   slug,
@@ -54,6 +63,7 @@ export function DashboardShell({
 }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -115,6 +125,13 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-screen bg-ink-950 text-white antialiased">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-xl focus:bg-violet-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Skip to content
+      </a>
+
       {/* Sidebar (desktop, collapsible) */}
       <aside
         className={cn(
@@ -140,6 +157,28 @@ export function DashboardShell({
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
         </div>
+
+        {/* Command palette trigger */}
+        <button
+          type="button"
+          onClick={() => setCommandOpen(true)}
+          title={collapsed ? "Search (⌘K)" : undefined}
+          aria-label="Open command menu"
+          className={cn(
+            "mb-2 flex items-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-400 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white focus-ring",
+            collapsed ? "mx-auto h-10 w-10 justify-center" : "w-full gap-2 px-3 py-2 text-xs",
+          )}
+        >
+          <Search className="h-4 w-4 shrink-0" />
+          {!collapsed && (
+            <>
+              <span className="flex-1 truncate text-left">Search…</span>
+              <kbd className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-zinc-400">
+                ⌘K
+              </kbd>
+            </>
+          )}
+        </button>
 
         {/* Navigation Items */}
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto [scrollbar-width:none] w-full">
@@ -217,6 +256,14 @@ export function DashboardShell({
         <div className="flex items-center justify-between px-4 py-2.5">
           <Logo href="/" size="xs" />
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Open command menu"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white focus-ring"
+            >
+              <Search className="h-4 w-4" />
+            </button>
             {slug ? (
               <a
                 href={`/${slug}`}
@@ -363,8 +410,17 @@ export function DashboardShell({
         </div>
       ) : null}
 
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        slug={slug}
+        onToggleSidebar={toggleCollapsed}
+        onSignOut={signOut}
+      />
+
       {/* Main content area */}
       <main
+        id="main-content"
         className={cn(
           "relative min-w-0 flex-1 px-4 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-[calc(6.75rem+env(safe-area-inset-bottom))] transition-all duration-300 ease-in-out sm:px-6 md:pb-12 md:pt-8 lg:px-8",
           collapsed ? "md:ml-20" : "md:ml-60",

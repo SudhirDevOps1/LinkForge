@@ -8,6 +8,7 @@
 // =============================================================================
 import { cache } from "react";
 import { getStorageAdapter } from "./storage";
+import { stripHtmlTags } from "./html-text";
 import { decryptFilePayload, isPayloadEncrypted } from "./file-cipher";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
@@ -169,7 +170,7 @@ export async function saveBlogPost(
   await adapter.putObject(fileKey, Buffer.from(input.content, "utf8"), contentType);
 
   // 3. Generate excerpt and reading time
-  const plainText = input.content.replace(/<[^>]+>/g, "").replace(/[#*`_~\[\]]/g, "");
+  const plainText = stripHtmlTags(input.content).replace(/[#*`_~\[\]]/g, "");
   const excerpt =
     input.excerpt?.trim() ||
     (plainText.length > 200 ? `${plainText.slice(0, 197)}...` : plainText) ||
