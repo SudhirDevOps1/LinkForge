@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -33,12 +34,19 @@ jobs:
           manifest-file: .release-please-manifest.json
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Dispatch CI on new Release PR
-        if: steps.release.outputs.pr_created == 'true'
+      - name: Dispatch CI on Release PR
+        if: steps.release.outputs.pr != ''
         uses: actions/github-script@v9
+        env:
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
         with:
           script: |
-            const pr = JSON.parse('${{ steps.release.outputs.pr }}');
+            let pr = {};
+            try {
+              pr = JSON.parse(process.env.RELEASE_PR || '{}');
+            } catch {
+              pr = {};
+            }
             if (pr && pr.headBranchName) {
               await github.rest.actions.createWorkflowDispatch({
                 owner: context.repo.owner,

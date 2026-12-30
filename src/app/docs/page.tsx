@@ -86,6 +86,15 @@ const SLACK_PAYLOAD_EXAMPLE = `// LinkForge automatically formats payload for Sl
   "text": "⚡ *New Link Click Event* on @alex_creator: 'My Premium Course' (14 clicks today)"
 }`;
 
+const DOCKER_QUICKSTART = `cp .env.docker.example .env   # edit AUTH_SECRET / BETTER_AUTH_SECRET
+docker compose pull app
+docker compose --profile postgres up -d
+curl -fsS http://localhost:3000/api/health`;
+
+const DOCKER_RUN_CMD = `docker run -d --name linkforge -p 3000:3000 --env-file .env \\
+  -v linkforge-uploads:/data/uploads \\
+  ghcr.io/sudhirdevops1/linkforge:latest`;
+
 const TROUBLESHOOTING_DATA = [
   {
     id: "db-relation-missing",
@@ -94,8 +103,8 @@ const TROUBLESHOOTING_DATA = [
     severity: "high",
     symptom: "500 Internal Server Error when loading bio page or signing up on freshly deployed Neon/Supabase database.",
     cause: "PostgreSQL database was created, but Drizzle database schema tables have not been pushed yet.",
-    solution: "Run 'npm run db:push' in your terminal, or visit any page on LinkForge — our built-in autoMigrate() engine will automatically detect and create all 21 tables without data loss.",
-    command: "npm run db:push\\n# For Turso / SQLite:\\nnpm run db:push:turso\\n# For Cloudflare D1:\\nnpm run db:push:d1",
+    solution: "Run 'pnpm db:push' in your terminal, or visit any page on LinkForge — our built-in autoMigrate() engine will automatically detect and create all 21 tables without data loss.",
+    command: "pnpm db:push\\n# For Turso / SQLite:\\npnpm db:push:turso\\n# For Cloudflare D1:\\npnpm db:push:d1",
   },
   {
     id: "db-missing-columns",
@@ -104,8 +113,8 @@ const TROUBLESHOOTING_DATA = [
     severity: "high",
     symptom: "Dashboard crashes or returns HTTP 500 when saving appearance, tracking pixels, or monetization settings.",
     cause: "Database was provisioned on an earlier version before the monetization & analytics migration was applied.",
-    solution: "LinkForge contains an automated self-healing schema patch in 'src/db/auto-migrate.ts'. It runs 'ALTER TABLE profiles ADD COLUMN IF NOT EXISTS' dynamically on server boot. Re-run 'npm run db:push' or trigger any API request.",
-    command: "npm run db:push",
+    solution: "LinkForge contains an automated self-healing schema patch in 'src/db/auto-migrate.ts'. It runs 'ALTER TABLE profiles ADD COLUMN IF NOT EXISTS' dynamically on server boot. Re-run 'pnpm db:push' or trigger any API request.",
+    command: "pnpm db:push",
   },
   {
     id: "db-neon-timeout",
@@ -185,7 +194,27 @@ const TROUBLESHOOTING_DATA = [
     symptom: "Cloudflare build errors out when compiling pg driver for edge workers.",
     cause: "OpenNext requires explicit tracing rules for Cloudflare worker socket drivers.",
     solution: "Pre-configured in next.config.ts via outputFileTracingIncludes. When deploying to Cloudflare, recommend using D1 (Cloudflare native database) with 'DATABASE_PROVIDER=d1'.",
-    command: "npx opennextjs-cloudflare build\\nnpx wrangler pages deploy",
+    command: "pnpm exec opennextjs-cloudflare build\\npnpm exec wrangler pages deploy",
+  },
+  {
+    id: "docker-health-503",
+    category: "deploy",
+    title: "Docker container unhealthy / /api/health returns 503 degraded",
+    severity: "high",
+    symptom: "docker ps shows '(unhealthy)', or GET /api/health responds with HTTP 503 and checks.db = 'fail'.",
+    cause: "The app cannot reach the database or storage from inside the container. Compose service hostnames are not localhost — use 'postgres' (not 127.0.0.1) inside Compose, or a reachable external DB URL.",
+    solution: "Set DATABASE_URL=postgresql://postgres:postgres@postgres:5432/linkforge for Compose profile postgres, or use a hosted/external DB URL. For a DB on the Docker host (Linux) add --add-host=host.docker.internal:host-gateway. Inspect logs and health state, then confirm /api/health returns 200.",
+    command: "docker compose --profile postgres logs --tail=100 app\\ndocker inspect --format '{{json .State.Health}}' $(docker compose ps -q app)\\ncurl -fsS http://localhost:3000/api/health",
+  },
+  {
+    id: "docker-ghcr-pull",
+    category: "deploy",
+    title: "Docker pull from GHCR unauthorized/denied or 'exec format error' on ARM64",
+    severity: "medium",
+    symptom: "docker pull ghcr.io/sudhirdevops1/linkforge:latest fails with unauthorized/denied, or the container exits with 'exec format error / no matching manifest for linux/arm64'.",
+    cause: "GHCR package may be private (needs read:packages token), or you are on ARM64 while published release images target linux/amd64 only.",
+    solution: "Make the GHCR package public or login with a PAT containing read:packages. On ARM64/Apple Silicon build locally with buildx (arm64) or run the amd64 image via --platform linux/amd64 emulation. Full guide: docs/docker.md.",
+    command: "echo \"$GHCR_TOKEN\" | docker login ghcr.io -u <github-username> --password-stdin\\ndocker buildx build --platform linux/arm64 -t linkforge:local --load .\\n# or: docker run --platform linux/amd64 ...",
   },
   {
     id: "storage-b2-cors",
@@ -295,7 +324,7 @@ export default function DocsPage() {
             Everything you need to <span className="text-gradient">build, deploy & fix</span> LinkForge.
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">
-            Official step-by-step guides for multi-cloud deployments (Vercel, Cloudflare, Netlify, Docker), Google Apps Script webhooks, 21-table database setup, and solutions for every potential error.
+            Official step-by-step guides for multi-cloud deployments (Vercel, Cloudflare, Netlify, Docker/GHCR), Google Apps Script webhooks, database setup, and solutions for every potential error.
           </p>
 
           {/* Search Bar */}
@@ -327,7 +356,7 @@ export default function DocsPage() {
           {[
             { id: "deployments" as const, label: "☁️ Multi-Cloud Deploy", icon: Cloud },
             { id: "webhooks" as const, label: "🪝 Webhooks & Sheets", icon: Webhook },
-            { id: "troubleshooting" as const, label: "🛠️ Error Troubleshooting", icon: AlertTriangle, badge: "12 Fixes" },
+            { id: "troubleshooting" as const, label: "🛠️ Error Troubleshooting", icon: AlertTriangle, badge: `${TROUBLESHOOTING_DATA.length} Fixes` },
             { id: "database" as const, label: "🗄️ Database & Storage", icon: Database },
             { id: "security" as const, label: "🔐 Zero-Trust Security", icon: ShieldCheck },
             { id: "monetization" as const, label: "💳 UPI & Monetization", icon: Zap },
@@ -405,10 +434,10 @@ B2_BUCKET_ENDPOINT=https://s3.us-west-004.backblazeb2.com`}
                   <p><strong>2. Deploy Command:</strong></p>
                   <div className="relative">
                     <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-violet-300">
-                      npm i -g vercel && vercel --prod
+                      pnpm add -g vercel && vercel --prod
                     </pre>
                     <button
-                      onClick={() => copyToClipboard("npm i -g vercel && vercel --prod", "vercel-cmd")}
+                      onClick={() => copyToClipboard("pnpm add -g vercel && vercel --prod", "vercel-cmd")}
                       className="absolute right-2 top-2 rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 hover:text-white"
                     >
                       {copiedSnippet === "vercel-cmd" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
@@ -440,17 +469,17 @@ B2_BUCKET_ENDPOINT=https://s3.us-west-004.backblazeb2.com`}
                 <div className="space-y-2 text-xs text-zinc-300">
                   <p><strong>1. Prerequisites:</strong> Ensure wrangler and opennextjs are installed:</p>
                   <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-zinc-300 overflow-x-auto">
-{`npm i -D @opennextjs/cloudflare wrangler
+{`pnpm add -D @opennextjs/cloudflare wrangler
 # Setup D1 Database in Cloudflare Dashboard:
-npx wrangler d1 create linkforge-db`}
+pnpm exec wrangler d1 create linkforge-db`}
                   </pre>
                   <p><strong>2. Build & Deploy:</strong></p>
                   <div className="relative">
                     <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-violet-300">
-                      npx opennextjs-cloudflare build && npx wrangler pages deploy
+                      pnpm exec opennextjs-cloudflare build && pnpm exec wrangler pages deploy
                     </pre>
                     <button
-                      onClick={() => copyToClipboard("npx opennextjs-cloudflare build && npx wrangler pages deploy", "cf-cmd")}
+                      onClick={() => copyToClipboard("pnpm exec opennextjs-cloudflare build && pnpm exec wrangler pages deploy", "cf-cmd")}
                       className="absolute right-2 top-2 rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 hover:text-white"
                     >
                       {copiedSnippet === "cf-cmd" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
@@ -470,34 +499,54 @@ npx wrangler d1 create linkforge-db`}
                       🐳
                     </div>
                     <div>
-                      <h3 className="font-semibold text-white">Docker Compose (Self-Hosted)</h3>
-                      <p className="text-xs text-zinc-400">All-in-one container with local PostgreSQL + Healthcheck</p>
+                      <h3 className="font-semibold text-white">Docker &amp; GHCR Release Image</h3>
+                      <p className="text-xs text-zinc-400">Prebuilt releases + Compose profiles (Postgres, MinIO, MailHog)</p>
                     </div>
                   </div>
                   <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-[11px] font-semibold text-blue-400 border border-blue-500/20">
-                    Sovereign
+                    GHCR Releases
                   </span>
                 </div>
 
                 <div className="space-y-2 text-xs text-zinc-300">
-                  <p><strong>1. One-line Launch:</strong></p>
+                  <p>
+                    <strong>Release image:</strong>{" "}
+                    <code className="text-violet-300">ghcr.io/sudhirdevops1/linkforge</code> (linux/amd64) — tags <code>latest</code>, <code>vX.Y.Z</code>, <code>X.Y.Z</code>, <code>X.Y</code>, <code>sha-*</code>.
+                  </p>
+                  <p><strong>1. Compose quick start (prebuilt image + PostgreSQL):</strong></p>
                   <div className="relative">
-                    <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-violet-300">
-                      docker compose up -d
+                    <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-violet-300 overflow-x-auto">
+{DOCKER_QUICKSTART}
                     </pre>
                     <button
-                      onClick={() => copyToClipboard("docker compose up -d", "docker-cmd")}
+                      onClick={() => copyToClipboard(DOCKER_QUICKSTART, "docker-cmd")}
                       className="absolute right-2 top-2 rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 hover:text-white"
                     >
                       {copiedSnippet === "docker-cmd" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                     </button>
                   </div>
-                  <p><strong>2. Dev Mailcatcher profile (optional for testing emails):</strong></p>
-                  <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-zinc-300">
-                    docker compose --profile mail up -d
-                  </pre>
+                  <p><strong>2. Plain docker run (external DB/storage):</strong></p>
+                  <div className="relative">
+                    <pre className="rounded-xl border border-white/10 bg-black/60 p-3 font-mono text-[11px] text-zinc-300 overflow-x-auto">
+{DOCKER_RUN_CMD}
+                    </pre>
+                    <button
+                      onClick={() => copyToClipboard(DOCKER_RUN_CMD, "docker-run-cmd")}
+                      className="absolute right-2 top-2 rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-400 hover:text-white"
+                    >
+                      {copiedSnippet === "docker-run-cmd" ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
                   <p className="text-zinc-500">
-                    * App runs on port 3000, Postgres on 5432 with persistent volume mounts.
+                    * Profiles: <code>postgres</code>, <code>minio</code>, <code>mail</code> (MailHog), <code>full</code>. Pin version with <code>LINKFORGE_VERSION=0.2.0</code>. Healthcheck: <code>/api/health</code>. Backups, upgrades/rollbacks, reverse proxy/HTTPS, ARM64 &amp; troubleshooting:{" "}
+                    <a
+                      href="https://github.com/SudhirDevOps1/LinkForge/blob/main/docs/docker.md"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-violet-400 underline hover:text-violet-300"
+                    >
+                      docs/docker.md
+                    </a>.
                   </p>
                 </div>
               </div>

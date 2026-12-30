@@ -99,6 +99,26 @@ This exhaustive guide catalogs every potential setup, deployment, database, auth
   }
   ```
 
+### ❌ Error: Docker container is `unhealthy` or `/api/health` returns 503
+- **Cause**: The app cannot reach the database or storage from inside the container. Compose service hostnames do not resolve to `localhost`.
+- **Fix**:
+  - Check logs: `docker compose logs --tail=100 app`
+  - Inside Compose use `DATABASE_URL=postgresql://postgres:postgres@postgres:5432/linkforge` (host = `postgres`, not `127.0.0.1`).
+  - For an external database ensure network/SSL/firewall allow the container; for a host DB on Linux add `--add-host=host.docker.internal:host-gateway` and use host `host.docker.internal`.
+  - Verify: `curl -fsS http://localhost:3000/api/health` and `docker inspect --format '{{json .State.Health}}' $(docker compose ps -q app)`. Full guide: [`docs/docker.md`](docker.md).
+
+### ❌ Error: Docker `exec format error` or `no matching manifest for linux/arm64`
+- **Cause**: Published GHCR images target `linux/amd64` only.
+- **Fix**: Build locally for ARM (`docker buildx build --platform linux/arm64 -t linkforge:local --load .`) or run the amd64 image via emulation (`docker run --platform linux/amd64 ...`). See [Docker Guide → ARM64](docker.md#-build-locally--arm64).
+
+### ❌ Error: `docker pull ghcr.io/sudhirdevops1/linkforge` returns `unauthorized` / `denied`
+- **Cause**: The GHCR package is private or the token lacks `read:packages`.
+- **Fix**: Make the package public in GitHub package settings, or authenticate: `echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-username> --password-stdin`.
+
+### ❌ Error: `docker compose` fails with `env file .env not found`
+- **Cause**: Compose loads `env_file: .env`, which must exist before `docker compose up`.
+- **Fix**: `cp .env.docker.example .env` and replace the secrets (`AUTH_SECRET`, `BETTER_AUTH_SECRET`, `ALTCHA_HMAC_KEY`) before starting.
+
 ---
 
 ## 5. Storage & Media Upload Errors

@@ -12,6 +12,7 @@
 <img src="https://img.shields.io/badge/WebAuthn-Passkeys-0070F3?style=for-the-badge&logo=webauthn" alt="WebAuthn Passkeys">
 <img src="https://img.shields.io/badge/ALTCHA-Proof_of_Work-10B981?style=for-the-badge" alt="ALTCHA PoW">
 <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License">
+<a href="https://github.com/SudhirDevOps1/LinkForge/pkgs/container/linkforge"><img src="https://img.shields.io/badge/GHCR-ghcr.io%2Fsudhirdevops1%2Flinkforge-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Image on GHCR"></a>
 
 <br/><br/>
 
@@ -216,6 +217,27 @@ Open [http://localhost:3000](http://localhost:3000), sign up at `/signup`, then 
 
 Full walkthrough with tips and troubleshooting: [`docs/usage.md`](docs/usage.md).
 
+### 🐳 Docker Quick Start (Prebuilt GHCR image)
+
+Har release ke saath production image publish hoti hai: `ghcr.io/sudhirdevops1/linkforge:latest` (plus `vX.Y.Z`, `X.Y.Z`, `X.Y`, `sha-<short>` tags). Self-host karne ke liye Node/pnpm install karne ki zarurat nahi — only Docker.
+
+```bash
+cp .env.docker.example .env   # AUTH_SECRET / BETTER_AUTH_SECRET edit karein
+docker compose pull app
+docker compose --profile postgres up -d
+curl -fsS http://localhost:3000/api/health
+```
+
+Plain `docker run` (external DB/storage ke saath):
+
+```bash
+docker run -d --name linkforge -p 3000:3000 --env-file .env \
+  -v linkforge-uploads:/data/uploads \
+  ghcr.io/sudhirdevops1/linkforge:latest
+```
+
+Complete guide (release tags, Compose profiles, secrets, volumes, backups, upgrades, reverse proxy/HTTPS, ARM64, troubleshooting): [`docs/docker.md`](docs/docker.md).
+
 ---
 
 ## 🧰 Available Scripts
@@ -325,9 +347,11 @@ Other notable routes:
 | **Cloudflare** | Cloudflare D1 + R2 (OpenNext) | `pnpm deploy:cloudflare` |
 | **Netlify** | Neon Postgres + B2/R2 | `pnpm deploy:netlify` |
 | **Railway / Render** | Managed Postgres + S3 | Connect GitHub repo in dashboard |
-| **Docker** | Self-hosted Compose | `docker compose up -d` |
+| **Docker / GHCR** | Prebuilt release image (`linux/amd64`) + Compose | `docker compose pull app && docker compose --profile postgres up -d` |
 
-Environment-specific walkthroughs: [`docs/deployment.md`](docs/deployment.md) and [`docs/production.md`](docs/production.md).
+**Docker releases:** every GitHub release publishes `ghcr.io/sudhirdevops1/linkforge` with version tags (`vX.Y.Z`, `X.Y.Z`, `X.Y`, `sha-<short>`) and rolling `latest` for stable releases. Compose profiles support local Postgres, MinIO, MailHog, or external Neon/Supabase/Turso + B2/R2/S3.
+
+Environment-specific walkthroughs: [`docs/docker.md`](docs/docker.md), [`docs/deployment.md`](docs/deployment.md), and [`docs/production.md`](docs/production.md).
 
 ---
 
@@ -337,6 +361,7 @@ All docs live in [`docs/`](docs/README.md) (hub) and in the in-app interactive d
 
 **New / core guides**
 - [**Docs Hub**](docs/README.md) — map of every document, recommended reading order, and where to look for each task.
+- [**Docker & Self-Hosting**](docs/docker.md) — GHCR release image tags, `docker run`, Compose profiles, env/secrets, persistent volumes, backups, upgrades/rollbacks, reverse proxy/HTTPS, local build, ARM64, and troubleshooting.
 - [**Usage Guide**](docs/usage.md) — end-to-end walkthrough of signup, dashboard, link editor, appearance, media, analytics, blog, store, API keys, webhooks, health checker, and public pages.
 - [**REST API Reference**](docs/api.md) — public v1 endpoints, auth, CORS, rate limits, payloads, webhooks, errors, and `curl` examples.
 - [**Architecture**](docs/architecture.md) — layers, directory map, request lifecycle, analytics pipeline, storage, auth, and security design.
@@ -350,7 +375,7 @@ All docs live in [`docs/`](docs/README.md) (hub) and in the in-app interactive d
 - [**Security Model**](docs/security.md) — ALTCHA PoW, rate limits, encryption, CSP, sanitizers, SSRF, webhooks.
 - [**Serverless Daily Blog**](docs/daily-blog-b2.md) — dual manifest auto-healing and S3 blog storage.
 - [**Creator Monetization**](docs/superprofile-monetization.md) — courses, mentorship, downloads, direct payments.
-- [**Multi-Cloud Deployment**](docs/deployment.md) — Vercel, Cloudflare, Netlify, Railway, Render, Docker.
+- [**Multi-Cloud Deployment**](docs/deployment.md) — Vercel, Cloudflare, Netlify, Railway, Render, Docker/GHCR.
 - [**Production Readiness**](docs/production.md) — operational checklist, backups, health monitoring.
 - [**Troubleshooting**](docs/troubleshooting.md) — fixes for database, auth, webhook, deployment, storage, and rate-limit errors.
 - Historical planning docs: [`NEXT-PATCH-PRD.md`](docs/NEXT-PATCH-PRD.md), [`NEXT-PATCH-TODO.md`](docs/NEXT-PATCH-TODO.md) (archival; some checkboxes are stale).

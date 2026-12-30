@@ -18,6 +18,7 @@ Welcome to the LinkForge documentation. Start here to find the right guide for y
 | I want to… | Read this |
 |---|---|
 | Install and run LinkForge locally | [README → Quick Start](../README.md#-quick-start) |
+| Self-host with Docker / use the GHCR release image | [Docker & Self-Hosting Guide](docker.md) |
 | Learn every dashboard screen and feature | [Usage Guide](usage.md) |
 | Call the public REST API from scripts/apps | [API Reference](api.md) |
 | Use webhooks (Discord, Slack, Google Sheets, custom) | [API Reference → Webhooks](api.md#-webhooks) and `/docs` → Webhooks & Sheets |
@@ -28,7 +29,7 @@ Welcome to the LinkForge documentation. Start here to find the right guide for y
 | Understand security hardening (CSP, sanitizers, SSRF, encryption) | [Security Model](security.md) |
 | Set up the object-storage blog | [Daily Blog Engine](daily-blog-b2.md) |
 | Set up store, courses, mentorship, payments | [Creator Monetization](superprofile-monetization.md) |
-| Deploy to Vercel, Cloudflare, Netlify, Docker | [Deployment Guide](deployment.md), [Production Checklist](production.md) |
+| Deploy to Vercel, Cloudflare, Netlify, Railway, Render | [Deployment Guide](deployment.md), [Production Checklist](production.md) |
 | Fix an error or failed setup step | [Troubleshooting](troubleshooting.md) |
 | Contribute code or docs | [Contributing](contributing.md) |
 
@@ -57,6 +58,11 @@ Complete end-to-end walkthrough: account creation, dashboard tour, link editor (
 - Code style, validation/sanitizer rules, DB schema change process.
 - Testing strategy (`pnpm test` runs pure unit tests; no DB needed), typecheck/lint gates, commit and PR checklist.
 
+### 5. [Docker & Self-Hosting (GHCR)](docker.md)
+- Published image `ghcr.io/sudhirdevops1/linkforge`, release tags (`vX.Y.Z`, `X.Y.Z`, `X.Y`, `sha-*`, `latest`), and release-please → build.yml publish flow.
+- `docker run` and Compose quick starts; profiles for PostgreSQL, MinIO, MailHog, or full stack.
+- Env/secrets, persistent volumes, backups/restores, upgrades/rollbacks, reverse proxy/HTTPS, local builds, ARM64 notes, and troubleshooting.
+
 ---
 
 ## 🔬 Deep-Dive Reference
@@ -70,7 +76,8 @@ Complete end-to-end walkthrough: account creation, dashboard tour, link editor (
 | [Security Model](security.md) | Threat matrix, ALTCHA PoW, dual-bucket rate limiting, db/file encryption, CSP headers, multi-pass sanitizers, SSRF guard, webhooks |
 | [Serverless Daily Blog](daily-blog-b2.md) | Object storage layout (`blogs/${slug}/`), dual manifests, markdown studio, public routes |
 | [Creator Monetization](superprofile-monetization.md) | Courses, playlists, products, mentorship, lead magnets, UPI/WhatsApp CTAs, media kit inquiries |
-| [Multi-Cloud Deployment](deployment.md) | Vercel, Cloudflare Pages/Workers (OpenNext + D1 + R2), Netlify, Railway, Render, Docker |
+| [Docker & Self-Hosting](docker.md) | GHCR release image, tags, `docker run`, Compose profiles, env/secrets, volumes, backups, upgrades, reverse proxy/HTTPS, local build, ARM64, troubleshooting |
+| [Multi-Cloud Deployment](deployment.md) | Vercel, Cloudflare Pages/Workers (OpenNext + D1 + R2), Netlify, Railway, Render, Docker/GHCR |
 | [Production Readiness](production.md) | Env hardening, backups, health checks, monitoring, operational checklist |
 | [Troubleshooting](troubleshooting.md) | Database, auth, webhook/Apps Script, deployment/build, storage/media, and rate-limit errors with fixes |
 
@@ -94,7 +101,7 @@ These are kept for context and may contain stale checkboxes or pre-pnpm commands
 | Auth routes | `/login`, `/signup`, `/forgot-password`, `/reset-password` |
 | Cron & Maintenance | `GET/POST /api/cron/webhooks`, `GET/POST /api/cron/cleanup` (`Bearer CRON_SECRET`) |
 | Health probe | `GET /api/health` |
-| Tests | `pnpm test` (Vitest, 15 files / 201 tests, pure unit — no database or network required) |
+| Tests | `pnpm test` (Vitest, 17 files / 229 tests, pure unit — no database or network required) |
 | Database schema | 25 tables (`+ coupons`, `orders`, `webhook_deliveries`, `broadcasts`, auto-migrated) |
 | Package manager | `pnpm` only |
 
