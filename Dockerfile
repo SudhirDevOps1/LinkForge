@@ -12,6 +12,8 @@ RUN pnpm install --frozen-lockfile
 
 FROM node:26-alpine AS builder
 WORKDIR /app
+# Keep in sync with "packageManager" in package.json.
+RUN npm install -g pnpm@12.10.1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Standalone output for minimal runtime image
