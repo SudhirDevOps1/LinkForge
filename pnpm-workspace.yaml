@@ -7,6 +7,10 @@ packages:
 overrides:
   zod: ^4.6.7
   terser: ^5.51.3
+  # drizzle-kit -> @esbuild-kit/esm-loader -> @esbuild-kit/core-utils pins an old
+  # esbuild (~0.18.20) with GHSA-67mh-4wv8-2f99 (dev server CORS). Force the
+  # patched 0.25.x line for that subtree (pnpm v12 reads overrides from here).
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
 
 # Native binaries for these packages come from their prebuilt optionalDependencies,
 # so their postinstall scripts are not required (explicitly denied for pnpm v12+).
