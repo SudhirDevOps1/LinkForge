@@ -1,20 +1,26 @@
 # =============================================================================
 # 🐳 LinkForge — Production Dockerfile (multi-stage, slim)
 # =============================================================================
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm ci
+# Skip husky prepare hook — there is no .git directory in the build context.
+ENV HUSKY=0
+# Keep in sync with "packageManager" in package.json.
+RUN npm install -g pnpm@12.10.1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
+# Keep in sync with "packageManager" in package.json.
+RUN npm install -g pnpm@12.10.1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Standalone output for minimal runtime image
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN pnpm build
 
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
